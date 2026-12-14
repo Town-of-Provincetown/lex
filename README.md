@@ -14,4 +14,4 @@ Provincetown, Massachusetts is the first proposed implementation. This repositor
 
 ## Release status
 
-Private development is the starting point. Open-source release is a goal. The Town still needs to choose a software license, review redistribution rights for source documents and identify maintainers. No license has been selected. The research does not determine anyone's legal obligations.
+Lex is developed in public. An open-source release is planned. The Town still needs to choose a software license, review redistribution rights for source documents and identify maintainers. No license has been selected. The research does not determine anyone's legal obligations.
