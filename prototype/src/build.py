@@ -14,7 +14,13 @@ s=s.replace('CATALOG_JS',load('catalog.js').replace('SKYLINE',load('harbor.svg')
 s=s.replace('CATALOG_CSS',load('catalog.css')+'\n'+load('structure.css')+'\n'+load('post-review.css'))
 s=s.replace('READER_JS','\n'.join(load(f) for f in ['provisions.js','stream.js','groups.js','shared.js','sync.js','editorial.js','review-batch.js','structure.js','migration.js','collab-crdt.js','auth-ui.js','workspace-ui.js','post-review-ui.js']))
 digests=[line.split()[0] for line in load('SHA256SUMS').splitlines()]
-s=s.replace('SOURCE_HASHES',json.dumps(dict(zip('gphz',digests,strict=True))))
+pin=json.loads(load('catalog-pin.json'))
+assert pin['release_version']=='v1.0.0' and pin['canonical_edition']=='2026-12-14.1'
+pinned_by_code={r['collection_code']:r['pdf_sha256'] for r in pin['reads'] if 'collection_code' in r}
+assert len(digests)==4
+for code,digest in zip('gphz',digests):
+    assert pinned_by_code[code]==digest,f'Catalog pin checksum mismatch for {code}'
+s=s.replace('SOURCE_HASHES',json.dumps(dict(zip('gphz',digests))))
 icons=json.loads(load('icons.json'))
 s=re.sub('@([a-z-]+)@',lambda m:icons[m[1]],s)
 s=s.replace('PAGES_JSON',load('pages.json'))
