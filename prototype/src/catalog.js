@@ -53,7 +53,7 @@ function search(q,filter=''){
  const {c,n,text}=b,start=Math.max(0,first-82)
  return `<a class="hit" href="#match/${token(b)}/${url}/${filter}"><small>${collections[c][1]}${b.owner?' · § '+b.owner:''}</small><h3>${mark(titleAt(c,n),q)}</h3><p>${start?'…':''}${mark(text.slice(start,start+235),q)}${text.length>start+235?'…':''}</p></a>`}).join('')||'<p class="pad">No matching passages. Try fewer words or select All.</p>'}</div>`,'Search results')
 }
-function library(hash){
+ function library(hash){
  if(modal.open)modal.close()
  if(!restore&&trail.length&&trail.at(-1).hash===('#'+(hash||'library')))restore=trail.pop()
  if(!hash.startsWith('code/')&&!restore)trail=[]
@@ -87,6 +87,7 @@ function library(hash){
  else if(codes.includes(c)&&pages[c][+num-1]!==undefined)read(c,+num,query,scope)
  else if(/^section[1-4]$/.test(c))read('p',21,'4-10-'+c.at(-1),'')
  else read("g",12,"","")
+ if(typeof renderResumeBanner==='function')renderResumeBanner()
 }
 let timer
 function submit(){

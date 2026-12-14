@@ -48,6 +48,7 @@ function updateNavigation(c,b){
  }
  const num=b.owner||b.num||''
  $('.sectioncrumb').textContent=num?'›  § '+num:''
+ if(typeof schedulePreferencesSave==='function')schedulePreferencesSave({lastCollection:b.c,lastTopicSlug:slug(activePage),lastBlockId:b.id,lastHash:location.hash||address(b)})
  const old=branch.querySelector('.current'),link=num?branch.querySelector('[href="#code/'+edition[c]+'/'+c+'/'+num+'"]'):null
  if(old!==link){
   old?.classList.remove('current')
@@ -89,7 +90,9 @@ function read(c,n,q='',scope='',target=null){
    html+=`<details ${map?'open':''}><summary>${map?'Map':'Source illustration'}</summary><img width="1224" height="1584" loading="lazy" src="${image}" alt="${topic}"></details>`
   }
  }
- shell(c,start.n,`<div class="panel sheet"><article><div class="streammeta row between"><span>${date} edition · Unreviewed extraction ${dirty(c)?'<a class="link" href="#structure/'+token(start)+'">Private draft preview</a>':''}</span><button class="btn" id="copy">@copy@ Copy citation</button></div><div id="law">${html}</div></article></div>`,null,start)
+ const draftNote=(typeof isSignedIn==='function'&&isSignedIn()&&syncState.document&&syncState.collection===c)
+  ?` · Private draft: ${escapeHTML(syncState.document.title)} (Rev ${syncState.document.currentRevisionNumber})`:''
+ shell(c,start.n,`<div class="panel sheet"><article><div class="streammeta row between"><span>${date} edition · Unreviewed extraction${draftNote} ${dirty(c)?'<a class="link" href="#structure/'+token(start)+'">Private draft preview</a>':''}</span><button class="btn" id="copy">@copy@ Copy citation</button></div><div id="law">${html}</div></article></div>`,null,start)
  const law=$('#law')
  decorateGroups(law,stream)
  const nodes=Array.from(law.querySelectorAll('.block'))

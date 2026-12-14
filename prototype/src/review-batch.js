@@ -6,13 +6,13 @@ function dirty(c){
  return !!(remove.length||add.length)
 }
 function batchControls(c,refresh){
- const j=journals[c],data=shared[c],changed=dirty(c)
+ const j=journals[c],data=shared[c],changed=dirty(c),signedIn=typeof isSignedIn==='function'&&isSignedIn()
  const redo=j.redo.at(-1)
  $('#batch').innerHTML=`<div class="row between"><b>${changed?'Private draft':'Published structure'}</b>
  ${redo?'<button class="link" id="redo">Redo</button>':''}</div>
  ${j.stale?'<p role="alert">Publication changed. Your earlier draft is separate.</p><button class="btn" id="reconcile">Compare earlier draft</button>':''}
  ${changed?'<button class="btn primary" id="reviewDraft">Review for publication</button>':''}
- ${j.log.length?'<button class="link" id="saveDraft">Save draft</button>':''}
+ ${!signedIn&&j.log.length?'<button class="link" id="saveDraft">Save draft</button>':''}
  <small>Editorial history · ${data.history.length} published · <a class="link" href="${project}/actions/workflows/editorial.yml" target="_blank" rel="noopener">Deployment status ↗</a></small>
  ${historyCards(c,data.history)}`
  if(redo)$('#redo').onclick=()=>{

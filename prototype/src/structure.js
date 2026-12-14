@@ -92,6 +92,12 @@ function structure(){
   const shortcuts=c==='g'&&!groupFor.has(example)&&!groupFor.has(streams.g[positions.get(example)+1])
   inspector.innerHTML=`<div class="row between"><h2>${current?'Saved group':'Selection'}</h2><a class="link" id="inlibrary" href="${address(first)}">Library →</a></div>
    <div class="muted">${escapeHTML(label(first))} · ${collections[c][2]}</div>
+   <div id="sync-status" class="stack" role="status" aria-live="polite" ${typeof isSignedIn==='function'&&isSignedIn()?'':'hidden'}></div>
+   ${typeof isSignedIn==='function'&&isSignedIn()?`<div class="server-draft-bar stack">
+    <div class="row between"><b style="font-size:13px">${escapeHTML(syncState.document?syncState.document.title:(syncState.title||collections[c][1]+' draft'))}</b>
+    <span class="tag">${escapeHTML(syncState.scopeType==='workspace'?(authState.workspaces.find(w=>w.id===syncState.workspaceId)?.name||'Workspace'):'Personal')}</span></div>
+    <div class="row between"><button type="button" class="link" id="new-server-draft">New blank draft</button><a class="link" href="#drafts">All drafts →</a></div>
+   </div>`:''}
    ${current?`<div class="checks" role="status">${types.get(current.type)} · ${current.items.length} blocks</div>
    <a class="btn primary" href="${address(current.parent||first)}">Read grouped text →</a>
    <label>Change structural type<select id="format">${formats}</select></label>
@@ -115,7 +121,27 @@ function structure(){
     <small>${label(change.items[0])} · ${change.items[0].id} – ${change.items.at(-1).id}</small>
     <small>${new Date(event.time).toLocaleString()}</small></button>`
    }).join('')||'<small>No private edits for this edition.</small>'}</div>
-   <small>${journal.temporary?'Storage unavailable. Changes last until reload.':'Draft saved in this browser.'} Publishing requires GitHub approval.</small>`
+   <small>${typeof isSignedIn==='function'&&isSignedIn()?'Private server draft · separate from public edition.':(journal.temporary?'Storage unavailable. Changes last until reload.':'Draft saved in this browser.')} Publishing requires GitHub approval.</small>
+   ${typeof isSignedIn==='function'&&isSignedIn()&&syncState.document?`<div class="stack server-revs"><b>Server revision history</b>
+    ${(syncState.revisions||[]).map(rev=>`<div class="diff">
+     <div class="row between"><b>Rev ${rev.revisionNumber} · ${escapeHTML(rev.operation)}</b>
+     ${rev.revisionNumber!==syncState.document.currentRevisionNumber?`<button type="button" class="link srv-restore" data-rev-id="${escapeHTML(rev.id)}">Restore snapshot</button>`:'<span class="tag green">Current</span>'}</div>
+     <small class="muted">${escapeHTML(rev.actorLabel)} · ${new Date(rev.createdAt).toLocaleString()}</small>
+     ${rev.note?`<small>${escapeHTML(rev.note)}</small>`:''}
+    </div>`).join('')||'<small class="muted">No server revisions yet.</small>'}
+   </div>`:''}
+   <div class="row between"><a class="link" href="#export-drafts" id="export-local-btn">Export local drafts</a>${typeof isSignedIn==='function'&&isSignedIn()?'<a class="link" href="#import">Import →</a>':''}</div>`
+  if(typeof renderSyncStatus==='function')renderSyncStatus()
+  if($('#new-server-draft'))$('#new-server-draft').onclick=()=>{
+   if(typeof confirmDiscardPending==='function'&&!confirmDiscardPending('start a new draft'))return
+   syncState.forceNewDraft={collection:c,scopeType:'personal',workspaceId:null,title:collections[c][1]+' draft'}
+   enterUnsavedDraftBuffer(c,syncState.forceNewDraft)
+   syncState.forceNewDraft=null
+   clear();reflect();inspect()
+  }
+  inspector.querySelectorAll('.srv-restore').forEach(btn=>{
+   btn.onclick=()=>restoreServerRevision(btn.dataset.revId)
+  })
   batchControls(c,()=>{clear();reflect();inspect()})
   if($('#lastEdit'))$('#lastEdit').onclick=()=>undo(latest)
   for(const button of inspector.querySelectorAll('.event'))button.onclick=()=>{
@@ -193,7 +219,10 @@ function structure(){
   inspect()
  })
  $('#clear').onclick=()=>{clear();inspect()}
- $('#collection').onchange=e=>{location.hash=editURL(streams[e.target.value][0])}
+ $('#collection').onchange=e=>{
+  if(typeof confirmDiscardPending==='function'&&!confirmDiscardPending('switch collections')){e.target.value=c;return}
+  location.hash=editURL(streams[e.target.value][0])
+ }
  $('#topic').onchange=e=>{jump(atTopic(+e.target.value));if(!selected.size){current=null;inspect()}}
  $('#example').onclick=e=>{
   if(c!=='g')return
@@ -201,7 +230,22 @@ function structure(){
   const g=groupFor.get(stream[positions.get(example)+1])
   if(g)showSaved(g);else inspect()
  }
+ if(typeof syncState!=='undefined'){
+  syncState.structureRefresh=full=>{
+   if(!$('.editwrap'))return
+   if(full)structure()
+   else{reflect();inspect()}
+  }
+ }
  reflect()
  const saved=groupFor.get(anchor)||(anchor===example&&groupFor.get(stream[positions.get(example)+1]))
  if(saved)showSaved(saved);else{jump(anchor);inspect()}
+ if(typeof isSignedIn==='function'&&isSignedIn()&&(!syncState.document||syncState.collection!==c)){
+  autoResumeDraftForCollection(c).then(()=>{
+   if(!$('.editwrap'))return
+   clear();reflect()
+   const nextSaved=groupFor.get(anchor)||(anchor===example&&groupFor.get(stream[positions.get(example)+1]))
+   if(nextSaved)showSaved(nextSaved);else inspect()
+  })
+ }
 }

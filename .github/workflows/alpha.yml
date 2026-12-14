@@ -90,8 +90,67 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  publish:
+  server-verify:
+    if: github.event_name == 'push'
     needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: lex
+          POSTGRES_PASSWORD: lex
+          POSTGRES_DB: lex
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U lex -d lex"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=12
+    env:
+      DATABASE_URL: postgresql://lex:lex@127.0.0.1:5432/lex
+      PGSSLMODE: disable
+      NODE_ENV: test
+      LEX_ORIGIN: http://127.0.0.1:3000
+      LEX_SIGN_KEY: ci-test-sign-key-at-least-32-bytes-long-0001
+      CHROMIUM_PATH: /usr/bin/chromium
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies and Playwright Chromium
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends poppler-utils tesseract-ocr postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y --no-install-recommends postgresql-client-18
+          python -m pip install --no-cache-dir PyMuPDF==1.26.6 Pillow==12.1.1
+          npm ci
+          npm install --no-save playwright@1.56.1
+          npx playwright install --with-deps chromium
+          sudo ln -sf "$(node -p "require('playwright').chromium.executablePath()")" /usr/bin/chromium
+      - name: Build reader, migrate, seed, and run server + E2E tests
+        run: |
+          npm run build:reader
+          npm run db:migrate
+          npm run db:seed
+          npm test
+          npm run test:e2e
+
+  publish:
+    needs: [build, server-verify]
+    if: always() && needs.build.result == 'success' && (needs.server-verify.result == 'success' || needs.server-verify.result == 'skipped')
     env:
       SOURCE_REVISION: ${{ needs.build.outputs.revision }}
     concurrency:

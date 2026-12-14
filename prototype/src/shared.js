@@ -1,7 +1,16 @@
 // Only reviewed operations cross the browser/repository boundary.
 const shared=SHARED_DATA
 const project='https://github.com/Town-of-Provincetown/lex'
-const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
+function canonicalValue(v){
+ if(v===null||typeof v!=='object')return v
+ if(Array.isArray(v))return v.map(canonicalValue)
+ const out={}
+ for(const k of Object.keys(v).sort()){
+  if(v[k]!==undefined)out[k]=canonicalValue(v[k])
+ }
+ return out
+}
+const same=(a,b)=>JSON.stringify(canonicalValue(a))===JSON.stringify(canonicalValue(b))
 function requireEdit(ok,message='Invalid structural change'){
  if(!ok)throw Error(message)
 }

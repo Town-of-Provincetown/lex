@@ -4,6 +4,16 @@
 
 Lex is an unreviewed web prototype for Provincetown. The [build guide](../prototype/README.md) reproduces it without chat attachments. Use [product vision](PRODUCT_VISION.md) for user goals, [architecture](ARCHITECTURE.md) for the proposed system and [roadmap](../ROADMAP.md) for milestones. The [source register](../research/provincetown/SOURCES.md) and [shellfish pilot](../research/provincetown/SHELLFISH.md) document evidence and assumptions.
 
+## December 14, 2026 · Multi-user Railway backend, backups, and CI-gated cutover
+
+Staff needed to save and resume private Structure drafts across devices, collaborate in scoped workspaces without GitHub accounts, and migrate browser-local work safely onto a backed-up Railway service while preserving anonymous public reading and the `gh-pages` static fallback. Lex now pairs the reader with an Express + PostgreSQL 18 backend (`server/`), local scrypt authentication with optional OIDC SSO, workspace RBAC, optimistic revision concurrency (`expectedRevision` + `idempotencyKey`), autosave/offline state recovery, legacy `lex-draft-export/v1` export/import, redacted JSON logging, daily `03:00 UTC` PostgreSQL backups (`scripts/backup-db.sh` / `scripts/backup-scheduler.js`) with isolated restore verification (`scripts/verify-backup-restore.sh`), CI-gated Railway staging/production deployments (`.github/workflows/ci.yml`, `backup-verify.yml`, `alpha.yml`), and operational runbooks ([Operations](OPERATIONS.md), [Migration & Recovery](MIGRATION_RECOVERY.md), [Cutover Runbook](CUTOVER_RUNBOOK.md)).
+
+**Tradeoffs** — Kept the existing static `gh-pages` reader (`prototype/Lex.html`) completely isolated from PostgreSQL and private drafts, and retained `main`'s manual `editorial.yml` workflow until in-app approval and publication (`#15`, `#19`) replace it. Runtime containers install PostgreSQL 18 client tools (`postgresql-client-18`) so `pg_dump`/`pg_restore` match the Railway PostgreSQL 18 server version.
+
+**Check** — Run `npm run test:reader`, `npm test`, `npm run test:e2e`, and `./scripts/verify-backup-restore.sh` against PostgreSQL 18, and verify `/readyz` on Railway staging and production after deployment.
+
+**Open question** — Once `#15` adds the in-app review and approval queue and `#19` validates end-to-end in-app publication parity, when should `.github/workflows/editorial.yml` be retired?
+
 ## December 14, 2026 · Reviewed Structure publication
 
 [Decision 0004](decisions/0004-repository-editorial-revisions.md) lets another browser see an approved edit without sharing local storage. Editors prepare a private comparison and use GitHub to approve publication. The reader shows commit-linked history and offers reviewed reversals. The authenticated handoff needs a copy and paste while the viewer remains static.

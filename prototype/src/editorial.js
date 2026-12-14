@@ -41,6 +41,14 @@ function replay(c,event){
 function record(c,event){
  const journal=journals[c]
  if(journal.invalid)return false
+ let signedIn=false
+ try{signedIn=typeof isSignedIn==='function'&&isSignedIn()}catch{}
+ if(signedIn){
+  event.base=syncState.currentRevision?(syncState.currentRevision.basePublicRevisionSha??null):shared[c].head
+  if(!replay(c,event))return false
+  if(typeof onLocalEditorialChange==='function')onLocalEditorialChange(c)
+  return true
+ }
  if(!journal.temporary){
   try{
    if(localStorage.getItem(journal.key)!==journal.saved)return false

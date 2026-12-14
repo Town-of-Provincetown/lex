@@ -1,0 +1,138 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { runMigrations, getMigrationStatus } = require('../../server/db/migrate');
+const { createEphemeralDb } = require('./test-helper');
+
+const MIGRATIONS_DIR = path.resolve(__dirname, '../../server/db/migrations');
+
+test('clean-DB migrations create schema, enforce constraints, and are idempotent', async () => {
+  const { pool, cleanup } = await createEphemeralDb('lex_mig_clean');
+  try {
+    const first = await runMigrations({ pool });
+    assert.deepEqual(first.applied, ['0001_initial.sql']);
+    assert.equal(first.latestVersion, 1);
+
+    const status = await getMigrationStatus({ pool });
+    assert.equal(status.upToDate, true);
+    assert.equal(status.appliedLatest, 1);
+
+    const second = await runMigrations({ pool });
+    assert.deepEqual(second.applied, []);
+
+    const tablesRes = await pool.query(
+      `SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename`
+    );
+    const tables = tablesRes.rows.map((r) => r.tablename);
+    for (const expected of [
+      'auth_identities',
+      'auth_recovery_tokens',
+      'document_revisions',
+      'documents',
+      'draft_imports',
+      'editorial_events',
+      'provisions',
+      'schema_migrations',
+      'sessions',
+      'source_editions',
+      'user_preferences',
+      'users',
+      'workspace_invitations',
+      'workspace_memberships',
+      'workspaces',
+    ]) {
+      assert.ok(tables.includes(expected), `Missing table ${expected}`);
+    }
+
+    // Verify case-insensitive unique email index
+    await pool.query(
+      `INSERT INTO users (email, display_name) VALUES ('Alice@Example.com', 'Alice')`
+    );
+    await assert.rejects(
+      pool.query(`INSERT INTO users (email, display_name) VALUES ('alice@example.com', 'Alice 2')`),
+      (err) => err.code === '23505'
+    );
+  } finally {
+    await cleanup();
+  }
+});
+
+test('incremental 0002 migration upgrade preserves existing seeded/fixture rows and rejects checksum drift', async () => {
+  const { pool, cleanup } = await createEphemeralDb('lex_mig_upg');
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lex-mig-'));
+  try {
+    fs.copyFileSync(
+      path.join(MIGRATIONS_DIR, '0001_initial.sql'),
+      path.join(tmpDir, '0001_initial.sql')
+    );
+
+    await runMigrations({ pool, migrationsDir: tmpDir });
+
+    // Insert fixture rows across users, workspaces, source_editions, provisions, documents, document_revisions
+    const userRes = await pool.query(
+      `INSERT INTO users (email, display_name, status) VALUES ('editor@provincetown.test', 'Editor', 'active') RETURNING id`
+    );
+    const userId = userRes.rows[0].id;
+
+    const wsRes = await pool.query(
+      `INSERT INTO workspaces (slug, name, kind, owner_user_id) VALUES ('team-a', 'Team A', 'team', $1) RETURNING id`,
+      [userId]
+    );
+    const wsId = wsRes.rows[0].id;
+
+    await pool.query(
+      `INSERT INTO source_editions (id, collection_code, folder, title, edition_date, pdf_filename, pdf_sha256, fingerprint)
+       VALUES ('g:2026-10-05', 'g', 'general-bylaws', 'General By-Laws', '2026-10-05', 'g.pdf', 'abc', 'def')`
+    );
+
+    const docRes = await pool.query(
+      `INSERT INTO documents (scope_type, workspace_id, owner_user_id, collection_code, source_edition_id, primary_provision_id, title)
+       VALUES ('workspace', $1, $2, 'g', 'g:2026-10-05', '4-2-1', 'Fixture Draft') RETURNING id`,
+      [wsId, userId]
+    );
+    const docId = docRes.rows[0].id;
+
+    const revRes = await pool.query(
+      `INSERT INTO document_revisions (document_id, revision_number, source_edition_id, actor_user_id, actor_label, operation, overlay_groups, content_digest)
+       VALUES ($1, 1, 'g:2026-10-05', $2, 'Editor', 'create', '[]'::jsonb, 'digest1') RETURNING id`,
+      [docId, userId]
+    );
+    await pool.query(
+      `UPDATE documents SET current_revision_id = $2, current_revision_number = 1 WHERE id = $1`,
+      [docId, revRes.rows[0].id]
+    );
+
+    // Add incremental 0002 fixture migration
+    fs.writeFileSync(
+      path.join(tmpDir, '0002_add_notes_col.sql'),
+      `ALTER TABLE documents ADD COLUMN summary_note TEXT NOT NULL DEFAULT '';\n`
+    );
+
+    const upgrade = await runMigrations({ pool, migrationsDir: tmpDir });
+    assert.deepEqual(upgrade.applied, ['0002_add_notes_col.sql']);
+    assert.equal(upgrade.latestVersion, 2);
+
+    const docCheck = await pool.query(
+      'SELECT title, current_revision_number, summary_note FROM documents WHERE id = $1',
+      [docId]
+    );
+    assert.equal(docCheck.rowCount, 1);
+    assert.equal(docCheck.rows[0].title, 'Fixture Draft');
+    assert.equal(docCheck.rows[0].current_revision_number, 1);
+    assert.equal(docCheck.rows[0].summary_note, '');
+
+    // Verify checksum mismatch throws
+    fs.appendFileSync(path.join(tmpDir, '0001_initial.sql'), '\n-- tampered\n');
+    await assert.rejects(
+      runMigrations({ pool, migrationsDir: tmpDir }),
+      /Migration checksum mismatch/
+    );
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+    await cleanup();
+  }
+});

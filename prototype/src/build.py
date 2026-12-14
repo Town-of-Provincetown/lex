@@ -12,7 +12,7 @@ def load(name):
 s=load('shell.html').replace('FONT_DATA',load('inter.woff2.b64'))
 s=s.replace('CATALOG_JS',load('catalog.js').replace('SKYLINE',load('harbor.svg')))
 s=s.replace('CATALOG_CSS',load('catalog.css')+'\n'+load('structure.css'))
-s=s.replace('READER_JS','\n'.join(load(f) for f in ['provisions.js','stream.js','groups.js','shared.js','editorial.js','review-batch.js','structure.js']))
+s=s.replace('READER_JS','\n'.join(load(f) for f in ['provisions.js','stream.js','groups.js','shared.js','sync.js','editorial.js','review-batch.js','structure.js','migration.js','auth-ui.js','workspace-ui.js']))
 digests=[line.split()[0] for line in load('SHA256SUMS').splitlines()]
 s=s.replace('SOURCE_HASHES',json.dumps(dict(zip('gphz',digests,strict=True))))
 icons=json.loads(load('icons.json'))

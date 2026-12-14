@@ -97,7 +97,7 @@ form input{flex:1;border:0;outline:0;color:var(--ink);background:transparent}for
 .ico{width:40px;height:40px;border-radius:8px;background:var(--t);color:var(--b);display:grid;place-items:center;flex:none}.ico svg:not(.sky){width:21px;height:21px}
 .heading{margin-bottom:13px}.link,a:hover,button:hover,nav a:hover{color:var(--b)}.primary:hover{background:var(--primary-hover);color:white}
 .line:hover,.btn:not(.primary):hover{background:#f6f9ff}.line,button,a{transition:background 140ms,color 140ms}
-.stack{display:grid;gap:16px;align-content:start}.eyebrow{font-size:11px;letter-spacing:.095em;text-transform:uppercase;color:var(--b);font-weight:700}
+.stack{display:grid;gap:16px;align-content:start}[hidden]{display:none !important}.eyebrow{font-size:11px;letter-spacing:.095em;text-transform:uppercase;color:var(--b);font-weight:700}
 .back{margin-bottom:20px;font-size:13px;color:var(--b)}.title{margin:7px 0 9px}.reader{grid-template-columns:285px 1fr}.reader .line{font-size:13px;align-items:baseline;gap:8px;padding:15px}
 .selected{background:var(--t);color:var(--b);box-shadow:inset 3px 0 var(--b)}article{padding:32px}article p,.quote{line-height:1.8;margin:16px 0;font-size:16px}
 hr{border:0;border-top:1px solid var(--l);margin:20px 0}.quote{margin-bottom:0}del,ins{padding:2px 3px;border-radius:4px}del{background:var(--danger-bg);color:var(--danger-ink)}ins{text-decoration:none}
@@ -109,7 +109,7 @@ label{display:block;font-weight:550}input[type=number]{margin-top:6px}.shells{di
 CATALOG_CSS
 </style>
 <header><div class="wrap row"><a href="#library" class="row"><span class="logo">PT</span><span><b class="brand">Lex</b><small>Town of Provincetown</small></span></a>
-<nav aria-label="Interface concepts"><a href="#library"><!-- @license lucide-static v0.468.0 - ISC --> @book-open@ Library</a><a href="#structure">@list-tree@ Structure</a><a href="#review"><!-- @license lucide-static v0.468.0 - ISC --> @git-compare@ Review</a><a href="#lab"><!-- @license lucide-static v0.468.0 - ISC --> @flask-conical@ Rule lab</a></nav><form id="find" class="row">@search@<input type="search" placeholder="Search text or section number" aria-label="Search all four collections"><button class="btn primary">Search</button></form></div></header>
+<nav aria-label="Interface concepts"><a href="#library"><!-- @license lucide-static v0.468.0 - ISC --> @book-open@ Library</a><a href="#structure">@list-tree@ Structure</a><a href="#review"><!-- @license lucide-static v0.468.0 - ISC --> @git-compare@ Review</a><a href="#lab"><!-- @license lucide-static v0.468.0 - ISC --> @flask-conical@ Rule lab</a></nav><form id="find" class="row">@search@<input type="search" placeholder="Search text or section number" aria-label="Search all four collections"><button class="btn primary">Search</button></form><div id="account-slot" class="row acct-slot"></div></div></header>
 <main id="view"></main>
 <footer class="row"><span>Lex · Provincetown, MA &nbsp; / &nbsp; Archived editions · Unreviewed extraction</span><a class="row link" href="https://github.com/Town-of-Provincetown/lex" target="_blank">Project documentation <!-- @license lucide-static v0.468.0 - ISC --> @arrow-up-right@</a></footer>
 <script>
@@ -143,11 +143,28 @@ let groups=split?[[10,1],[10,0]]:[[n,s]],ok=groups.every(([x,y])=>20*y<=x)
 box.innerHTML=groups.map(([x,y],i)=>`<div class="muted">Container ${i+1} · ${y} of ${x} undersized</div><div class="shells" aria-hidden="true">${Array.from({length:x},(_,j)=>`<span class="${j<y?'small':''}"><!-- @license lucide-static v0.468.0 - ISC --> @shell@</span>`).join('')}</div>`).join('')
 res.innerHTML=`<h2>${ok&&s?'The readings differ':'The readings agree'}</h2>${['Strict local reading','State tolerance reading'].map((t,i)=>{let pass=i?ok:s===0;return `<hr><div class="row between"><h3>${t}</h3><span class="tag ${pass?'green':'amber'}">${pass?'Pass':'Fail'}</span></div><p class="muted title">${i?'At most 5% undersized in each container.':'Every quahog must measure at least one inch.'}</p>`}).join('')}<div class="note">${split?'One small quahog in the first container is 10%. Pooling both containers would hide that failure.':s===1&&n===20?'One in twenty is exactly 5%. This is the smallest catch where the two readings can disagree.':s+' of '+n+' undersized. '+(ok?'This meets the state size test.':'This exceeds the state tolerance.')}</div>`}
 buttons.forEach((el,i)=>el.onclick=()=>{a.value=i?20:19;b.value=1;test(i===2)});a.oninput=b.oninput=()=>test();test()}
-function render(){let h=location.hash.slice(1),tab=h.startsWith('structure/')?'structure':['lab','review','structure'].includes(h)?h:'library'
-document.querySelectorAll('nav a').forEach(el=>{let on=el.hash==='#'+tab;el.classList.toggle('on',on);if(on)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current')})
-scrollTo(0,0);if(tab==='library')library(h);else ({review,lab,structure})[tab]()}
+function render(){
+ let h=location.hash.slice(1)
+ let tab='library'
+ if(h.startsWith('structure/')||h==='structure')tab='structure'
+ else if(h==='review'||h==='lab'||h==='account'||h==='drafts'||h==='import'||h==='export-drafts')tab=h
+ else if(h.startsWith('setup/')||h.startsWith('invite/')||h.startsWith('reset/'))tab=h.split('/')[0]
+ document.querySelectorAll('nav a').forEach(el=>{let on=el.hash==='#'+tab;el.classList.toggle('on',on);if(on)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current')})
+ scrollTo(0,0)
+ if(tab==='library')library(h)
+ else if(tab==='review')review()
+ else if(tab==='lab')lab()
+ else if(tab==='structure')structure()
+ else if(tab==='account')accountView()
+ else if(tab==='drafts')draftsView()
+ else if(tab==='import')importDraftsView()
+ else if(tab==='export-drafts')exportDraftsView()
+ else if(tab==='setup')setupTokenView(h.slice(6))
+ else if(tab==='invite')inviteTokenView(h.slice(7))
+ else if(tab==='reset')resetTokenView(h.slice(6))
+}
 READER_JS
-onhashchange=render;render()
+onhashchange=render;render();initAuthSession()
 </script></html>
 <!--
 Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter)
