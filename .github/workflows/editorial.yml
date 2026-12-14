@@ -1,0 +1,25 @@
+name: Publish reviewed Lex structure
+on:
+  workflow_dispatch:
+    inputs:
+      batch:
+        description: Paste the reviewed JSON from Lex. This becomes public on approval.
+        required: true
+        type: string
+      approved:
+        description: I reviewed the affected provisions and approve this editorial revision for publication
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: write
+  pages: write
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && inputs.approved
+    uses: Town-of-Provincetown/lex/.github/workflows/alpha.yml@design/structure-mode
+    with:
+      batch: ${{ inputs.batch }}
+      approved: ${{ inputs.approved }}
