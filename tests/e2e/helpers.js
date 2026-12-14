@@ -8,6 +8,7 @@ const crypto = require('node:crypto');
 
 const { loadConfig } = require('../../server/config');
 const { createApp } = require('../../server/app');
+const { attachCollabServer } = require('../../server/realtime/collab-ws');
 const { createLogger } = require('../../server/lib/logger');
 const { canonicalDigest } = require('../../server/lib/crypto');
 
@@ -151,15 +152,18 @@ async function startTestServer({
 
   const logger = createLogger({ silent: true });
   const app = createApp({ pool, config, logger });
+  const collabHub = attachCollabServer(server, { pool, config, logger, app });
   server.on('request', app);
 
   return {
     server,
     app,
+    collabHub,
     config,
     port: boundPort,
     baseUrl: origin,
     async close() {
+      await collabHub.close().catch(() => {});
       if (typeof server.closeAllConnections === 'function') {
         server.closeAllConnections();
       }

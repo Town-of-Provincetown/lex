@@ -1,5 +1,7 @@
 'use strict';
 
+const fs = require('node:fs');
+const path = require('node:path');
 const express = require('express');
 const { loadConfig } = require('./config');
 const { createLogger, isPgError } = require('./lib/logger');
@@ -12,8 +14,10 @@ const adminRoutes = require('./routes/admin');
 const documentsRoutes = require('./routes/documents');
 const preferencesRoutes = require('./routes/preferences');
 const importsRoutes = require('./routes/imports');
+const baselinesRoutes = require('./routes/baselines');
 
 const JSON_BODY_LIMIT_BYTES = 1048576; // 1 MB
+const BASELINE_IMPORT_JSON_LIMIT = '22mb';
 
 function parseCookies(header) {
   const cookies = Object.create(null);
@@ -107,10 +111,24 @@ function createApp({ pool, config = loadConfig(), logger = createLogger({ silent
     res.set('Vary', 'Cookie');
     next();
   });
+  api.post('/baselines/import', express.json({ limit: BASELINE_IMPORT_JSON_LIMIT }));
   api.use(express.json({ limit: JSON_BODY_LIMIT_BYTES }));
   api.use(attachSession);
 
   const deps = { pool, config, logger };
+
+  function mountIfPresent(mountPath, relModulePath, fallbackMessage) {
+    const absPath = path.join(__dirname, `${relModulePath}.js`);
+    if (fs.existsSync(absPath)) {
+      const mod = require(absPath);
+      api.use(mountPath, resolveRouter(mod, deps));
+    } else if (fallbackMessage) {
+      api.use(mountPath, (_req, res) => {
+        res.status(501).json({ error: fallbackMessage });
+      });
+    }
+  }
+
   api.use('/auth', resolveRouter(authRoutes, deps));
   api.use('/workspaces', resolveRouter(workspacesRoutes, deps));
 
@@ -128,6 +146,14 @@ function createApp({ pool, config = loadConfig(), logger = createLogger({ silent
   api.use('/documents', resolveRouter(documentsRoutes, deps));
   api.use('/preferences', resolveRouter(preferencesRoutes, deps));
   api.use('/imports', resolveRouter(importsRoutes, deps));
+  api.use('/baselines', resolveRouter(baselinesRoutes, deps));
+
+  mountIfPresent('/amendments', './routes/amendments', 'Amendment routes not implemented');
+  mountIfPresent('/amendments', './routes/reviews', null);
+  mountIfPresent('/amendments', './routes/exports', null);
+  mountIfPresent('/reviews', './routes/reviews', 'Review routes not implemented');
+  mountIfPresent('/rule-lab', './routes/rule-lab', 'Rule Lab routes not implemented');
+  mountIfPresent('/exports', './routes/exports', 'Export routes not implemented');
 
   api.use((_req, res) => {
     res.status(404).json({ error: 'Not found' });

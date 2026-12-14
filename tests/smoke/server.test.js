@@ -84,7 +84,7 @@ test('smoke HTTP routes: healthz, readyz, static assets, traversal rejection, AP
       assert.deepEqual(await ready.json(), {
         ok: true,
         status: 'ready',
-        migrationVersion: 1,
+        migrationVersion: 2,
         sourceEditions: 4,
       });
 

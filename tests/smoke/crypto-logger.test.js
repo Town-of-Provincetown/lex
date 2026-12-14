@@ -101,3 +101,58 @@ test('logger recursively redacts secrets, draft payloads, and PG internals', () 
   assert.equal(parsed.circular.self, '[Circular]');
   assert.equal(redactValue('Bearer mySecretToken123'), 'Bearer [REDACTED]');
 });
+
+test('logger redacts M2 POST review private fields regardless of snake/camelCase', () => {
+  const lines = [];
+  const sink = new Writable({
+    write(chunk, _enc, cb) {
+      lines.push(chunk.toString('utf8'));
+      cb();
+    },
+  });
+  const logger = createLogger({ stream: sink, errStream: sink });
+
+  logger.info('m2_sensitive', {
+    pdfBytes: Buffer.from('secret-pdf'),
+    pdf_base64: 'JVBERi0xLjQ=',
+    rawPagesJson: ['page1'],
+    provisions_snapshot_json: [{ text: 'secret' }],
+    crdtSnapshotJson: { atoms: [] },
+    redline_docx_bytes: 'bytes',
+    cleanDocxBytes: 'bytes',
+    memo_docx_bytes: 'bytes',
+    quoteText: 'secret quote',
+    suggested_text: 'secret suggestion',
+    originalText: 'secret original',
+    decision_rationale: 'internal counsel rationale',
+    factsJson: { actor: 'officer' },
+    reviewer_notes: 'confidential notes',
+    approvalNote: 'approved note',
+    commentBody: 'private thread body',
+    safeField: 'visible-id',
+  });
+
+  assert.equal(lines.length, 1);
+  const parsed = JSON.parse(lines[0]);
+  for (const key of [
+    'pdfBytes',
+    'pdf_base64',
+    'rawPagesJson',
+    'provisions_snapshot_json',
+    'crdtSnapshotJson',
+    'redline_docx_bytes',
+    'cleanDocxBytes',
+    'memo_docx_bytes',
+    'quoteText',
+    'suggested_text',
+    'originalText',
+    'decision_rationale',
+    'factsJson',
+    'reviewer_notes',
+    'approvalNote',
+    'commentBody',
+  ]) {
+    assert.equal(parsed[key], REDACTED, `Expected ${key} to be redacted`);
+  }
+  assert.equal(parsed.safeField, 'visible-id');
+});

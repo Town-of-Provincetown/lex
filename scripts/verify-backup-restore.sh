@@ -93,16 +93,29 @@ SELECT
   (SELECT COUNT(*) FROM documents),
   (SELECT COUNT(*) FROM document_revisions),
   (SELECT COUNT(*) FROM workspace_memberships),
+  (SELECT COUNT(*) FROM baseline_editions),
+  (SELECT COUNT(*) FROM amendment_drafts),
+  (SELECT COUNT(*) FROM amendment_revisions),
+  (SELECT COUNT(*) FROM amendment_suggestions),
+  (SELECT COUNT(*) FROM revision_approvals),
   (SELECT COUNT(*) FROM documents d LEFT JOIN document_revisions r ON d.current_revision_id = r.id WHERE d.current_revision_id IS NOT NULL AND r.id IS NULL),
   (SELECT COUNT(*) FROM document_revisions r LEFT JOIN documents d ON r.document_id = d.id WHERE d.id IS NULL),
-  (SELECT COUNT(*) FROM workspace_memberships wm LEFT JOIN workspaces w ON wm.workspace_id = w.id LEFT JOIN users u ON wm.user_id = u.id WHERE w.id IS NULL OR u.id IS NULL);
+  (SELECT COUNT(*) FROM workspace_memberships wm LEFT JOIN workspaces w ON wm.workspace_id = w.id LEFT JOIN users u ON wm.user_id = u.id WHERE w.id IS NULL OR u.id IS NULL),
+  (SELECT COUNT(*) FROM baseline_editions be LEFT JOIN workspaces w ON be.workspace_id = w.id WHERE w.id IS NULL),
+  (SELECT COUNT(*) FROM amendment_drafts ad LEFT JOIN baseline_editions be ON ad.baseline_edition_id = be.id LEFT JOIN amendment_revisions ar ON ad.current_revision_id = ar.id WHERE be.id IS NULL OR (ad.current_revision_id IS NOT NULL AND ar.id IS NULL)),
+  (SELECT COUNT(*) FROM amendment_revisions ar LEFT JOIN amendment_drafts ad ON ar.draft_id = ad.id WHERE ad.id IS NULL),
+  (SELECT COUNT(*) FROM amendment_suggestions s LEFT JOIN amendment_drafts ad ON s.draft_id = ad.id LEFT JOIN amendment_revisions ar ON s.anchored_revision_id = ar.id WHERE ad.id IS NULL OR ar.id IS NULL),
+  (SELECT COUNT(*) FROM revision_approvals ra LEFT JOIN amendment_drafts ad ON ra.draft_id = ad.id LEFT JOIN amendment_revisions ar ON ra.revision_id = ar.id WHERE ad.id IS NULL OR ar.id IS NULL);
 SQL
 )"
 
-IFS='|' read -r MIG_VER EDITIONS_CNT PROVISIONS_CNT DOCS_CNT REVS_CNT MEMBERS_CNT ORPHAN_DOCS ORPHAN_REVS ORPHAN_MEMBERS <<<"$VERIFY_ROW"
+IFS='|' read -r MIG_VER EDITIONS_CNT PROVISIONS_CNT DOCS_CNT REVS_CNT MEMBERS_CNT \
+  BASELINES_CNT DRAFTS_CNT AMEND_REVS_CNT SUGGESTIONS_CNT APPROVALS_CNT \
+  ORPHAN_DOCS ORPHAN_REVS ORPHAN_MEMBERS \
+  ORPHAN_BASELINES ORPHAN_DRAFTS ORPHAN_AMEND_REVS ORPHAN_SUGGESTIONS ORPHAN_APPROVALS <<<"$VERIFY_ROW"
 
-if [ "${MIG_VER:-0}" -lt 1 ]; then
-  printf '{"event":"backup_verify_failed","error":"Expected schema_migrations version >= 1, got %s"}\n' "${MIG_VER:-0}" >&2
+if [ "${MIG_VER:-0}" -lt 2 ]; then
+  printf '{"event":"backup_verify_failed","error":"Expected schema_migrations version >= 2, got %s"}\n' "${MIG_VER:-0}" >&2
   exit 1
 fi
 if [ "${EDITIONS_CNT:-0}" -ne 4 ]; then
@@ -113,11 +126,16 @@ if [ "${PROVISIONS_CNT:-0}" -lt 4798 ]; then
   printf '{"event":"backup_verify_failed","error":"Expected provisions count >= 4798, got %s"}\n' "${PROVISIONS_CNT:-0}" >&2
   exit 1
 fi
-if [ "${ORPHAN_DOCS:-0}" -ne 0 ] || [ "${ORPHAN_REVS:-0}" -ne 0 ] || [ "${ORPHAN_MEMBERS:-0}" -ne 0 ]; then
-  printf '{"event":"backup_verify_failed","error":"Integrity check failed (orphanDocs=%s, orphanRevs=%s, orphanMembers=%s)"}\n' \
-    "${ORPHAN_DOCS:-0}" "${ORPHAN_REVS:-0}" "${ORPHAN_MEMBERS:-0}" >&2
+if [ "${ORPHAN_DOCS:-0}" -ne 0 ] || [ "${ORPHAN_REVS:-0}" -ne 0 ] || [ "${ORPHAN_MEMBERS:-0}" -ne 0 ] || \
+   [ "${ORPHAN_BASELINES:-0}" -ne 0 ] || [ "${ORPHAN_DRAFTS:-0}" -ne 0 ] || [ "${ORPHAN_AMEND_REVS:-0}" -ne 0 ] || \
+   [ "${ORPHAN_SUGGESTIONS:-0}" -ne 0 ] || [ "${ORPHAN_APPROVALS:-0}" -ne 0 ]; then
+  printf '{"event":"backup_verify_failed","error":"Integrity check failed (orphanDocs=%s, orphanRevs=%s, orphanMembers=%s, orphanBaselines=%s, orphanDrafts=%s, orphanAmendRevs=%s, orphanSuggestions=%s, orphanApprovals=%s)"}\n' \
+    "${ORPHAN_DOCS:-0}" "${ORPHAN_REVS:-0}" "${ORPHAN_MEMBERS:-0}" \
+    "${ORPHAN_BASELINES:-0}" "${ORPHAN_DRAFTS:-0}" "${ORPHAN_AMEND_REVS:-0}" \
+    "${ORPHAN_SUGGESTIONS:-0}" "${ORPHAN_APPROVALS:-0}" >&2
   exit 1
 fi
 
-printf '{"event":"backup_verify_passed","tempDb":"%s","migrationVersion":%s,"sourceEditions":%s,"provisions":%s,"documents":%s,"documentRevisions":%s,"workspaceMemberships":%s}\n' \
-  "$TEMP_DB" "$MIG_VER" "$EDITIONS_CNT" "$PROVISIONS_CNT" "$DOCS_CNT" "$REVS_CNT" "$MEMBERS_CNT"
+printf '{"event":"backup_verify_passed","tempDb":"%s","migrationVersion":%s,"sourceEditions":%s,"provisions":%s,"documents":%s,"documentRevisions":%s,"workspaceMemberships":%s,"baselineEditions":%s,"amendmentDrafts":%s,"amendmentRevisions":%s,"amendmentSuggestions":%s,"revisionApprovals":%s}\n' \
+  "$TEMP_DB" "$MIG_VER" "$EDITIONS_CNT" "$PROVISIONS_CNT" "$DOCS_CNT" "$REVS_CNT" "$MEMBERS_CNT" \
+  "$BASELINES_CNT" "$DRAFTS_CNT" "$AMEND_REVS_CNT" "$SUGGESTIONS_CNT" "$APPROVALS_CNT"

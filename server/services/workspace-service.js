@@ -771,12 +771,23 @@ async function revokeInvitation(pool, { workspaceId, inviteId, actorUser }) {
   });
 }
 
+function notifyCollabRevokeWorkspace(workspaceId, userId, reason) {
+  try {
+    const collabWs = require('../realtime/collab-ws');
+    if (collabWs && typeof collabWs.revokeUserWorkspaceAll === 'function') {
+      collabWs.revokeUserWorkspaceAll(workspaceId, userId, reason);
+    }
+  } catch {
+    // ignore if realtime hub not loaded
+  }
+}
+
 async function updateMember(pool, { workspaceId, targetUserId, actorUser, role, capabilities }) {
   if (!isUuid(targetUserId)) {
     throw httpError(404, 'Workspace member not found');
   }
 
-  return withTransaction(pool, async (client) => {
+  const updated = await withTransaction(pool, async (client) => {
     const wsRes = await client.query('SELECT id, kind FROM workspaces WHERE id = $1 FOR UPDATE', [workspaceId]);
     if (wsRes.rowCount === 0) {
       throw httpError(404, 'Workspace not found');
@@ -842,6 +853,15 @@ async function updateMember(pool, { workspaceId, targetUserId, actorUser, role, 
       updatedAt: row.updated_at,
     };
   });
+
+  if (!updated.effectiveCapabilities.amendment_drafting) {
+    notifyCollabRevokeWorkspace(
+      workspaceId,
+      targetUserId,
+      'Workspace editing privileges were revoked'
+    );
+  }
+  return updated;
 }
 
 async function removeMember(pool, { workspaceId, targetUserId, actorUser }) {
@@ -849,7 +869,7 @@ async function removeMember(pool, { workspaceId, targetUserId, actorUser }) {
     throw httpError(404, 'Workspace member not found');
   }
 
-  return withTransaction(pool, async (client) => {
+  const result = await withTransaction(pool, async (client) => {
     const wsRes = await client.query('SELECT id, kind FROM workspaces WHERE id = $1 FOR UPDATE', [workspaceId]);
     if (wsRes.rowCount === 0) {
       throw httpError(404, 'Workspace not found');
@@ -906,6 +926,9 @@ async function removeMember(pool, { workspaceId, targetUserId, actorUser }) {
 
     return { ok: true };
   });
+
+  notifyCollabRevokeWorkspace(workspaceId, targetUserId, 'Removed from workspace');
+  return result;
 }
 
 module.exports = {

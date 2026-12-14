@@ -16,7 +16,8 @@ function renderAccountHeader(){
  }
  const ws=activeWorkspaceObj()
  const wsBadge=ws?` · ${escapeHTML(ws.name)}`:''
- slot.innerHTML=`<a class="btn acct-btn" href="#drafts" id="header-drafts">Drafts</a>
+ slot.innerHTML=`<a class="btn acct-btn" href="#post-review" id="header-post-review">POST Review</a>
+  <a class="btn acct-btn" href="#drafts" id="header-drafts">Drafts</a>
   <a class="btn acct-btn acct-user" href="#account" id="header-account">${escapeHTML(authState.user.displayName)}${wsBadge}</a>
   <button type="button" class="btn acct-btn" id="header-signout">Sign out</button>`
  const btn=$('#header-signout')
@@ -32,7 +33,12 @@ function clearClientPrivateState(prevUserId){
  authState.preferences=null
  authState.pendingInviteToken=null
  resetInMemoryDraftsToPublic()
- if(prevUserId)clearAllUserPending(prevUserId)
+ if(typeof resetPostReviewState==='function')resetPostReviewState()
+ if(typeof disconnectCollab==='function')disconnectCollab()
+ if(prevUserId){
+  clearAllUserPending(prevUserId)
+  if(typeof clearUserCollabStorage==='function')clearUserCollabStorage(prevUserId)
+ }
  renderAccountHeader()
 }
 
@@ -41,10 +47,16 @@ async function applyAuthenticatedSession(data){
  const pendingUserId=syncState.pendingEntry?.boundUserId||null
  if(prevUserId&&data.user&&prevUserId!==data.user.id){
   resetInMemoryDraftsToPublic()
+  if(typeof resetPostReviewState==='function')resetPostReviewState()
+  if(typeof disconnectCollab==='function')disconnectCollab()
   clearAllUserPending(prevUserId)
+  if(typeof clearUserCollabStorage==='function')clearUserCollabStorage(prevUserId)
  }else if(pendingUserId&&data.user&&pendingUserId!==data.user.id){
   resetInMemoryDraftsToPublic()
+  if(typeof resetPostReviewState==='function')resetPostReviewState()
+  if(typeof disconnectCollab==='function')disconnectCollab()
   clearAllUserPending(pendingUserId)
+  if(typeof clearUserCollabStorage==='function')clearUserCollabStorage(pendingUserId)
  }
  authState.authenticated=true
  authState.user=data.user
@@ -85,7 +97,7 @@ async function initAuthSession(){
  if(authState.staticMode)return
  await refreshSessionInfo()
  const h=location.hash.slice(1)
- if(h==='account'||h==='drafts'||h==='import'||h==='structure'||h.startsWith('structure/')||h.startsWith('invite/')||h.startsWith('setup/')||h.startsWith('reset/')){
+ if(h==='account'||h==='drafts'||h==='import'||h==='post-review'||h.startsWith('post-review/')||h==='structure'||h.startsWith('structure/')||h.startsWith('invite/')||h.startsWith('setup/')||h.startsWith('reset/')){
   render()
  }else if(isSignedIn()){
   renderResumeBanner()
@@ -370,6 +382,7 @@ async function accountView(notice=''){
   <div class="row between">
    <div><h1>Account &amp; Workspaces</h1><p class="muted">${escapeHTML(u.displayName)} · ${escapeHTML(u.email)}${u.isPlatformAdmin?' · Platform Administrator':''}</p></div>
    <div class="row">
+    <a class="btn primary" href="#post-review">POST Review</a>
     <a class="btn" href="#drafts">Drafts</a>
     <a class="btn" href="#import">Import local drafts</a>
     <button type="button" class="btn" id="acct-signout">Sign out</button>

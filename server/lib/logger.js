@@ -31,6 +31,22 @@ const SENSITIVE_KEYS = new Set([
   'smtpurl',
   'clientsecret',
   'lexoidcclientsecret',
+  'pdfbytes',
+  'pdfbase64',
+  'rawpagesjson',
+  'provisionssnapshotjson',
+  'crdtsnapshotjson',
+  'redlinedocxbytes',
+  'cleandocxbytes',
+  'memodocxbytes',
+  'quotetext',
+  'suggestedtext',
+  'originaltext',
+  'decisionrationale',
+  'factsjson',
+  'reviewernotes',
+  'approvalnote',
+  'commentbody',
 ]);
 
 const PG_INTERNAL_FIELDS = new Set([

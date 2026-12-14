@@ -147,14 +147,17 @@ function render(){
  let h=location.hash.slice(1)
  let tab='library'
  if(h.startsWith('structure/')||h==='structure')tab='structure'
+ else if(h==='post-review'||h.startsWith('post-review/'))tab='post-review'
  else if(h==='review'||h==='lab'||h==='account'||h==='drafts'||h==='import'||h==='export-drafts')tab=h
  else if(h.startsWith('setup/')||h.startsWith('invite/')||h.startsWith('reset/'))tab=h.split('/')[0]
  document.querySelectorAll('nav a').forEach(el=>{let on=el.hash==='#'+tab;el.classList.toggle('on',on);if(on)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current')})
  scrollTo(0,0)
+ if(tab!=='post-review'&&typeof disconnectCollab==='function')disconnectCollab()
  if(tab==='library')library(h)
  else if(tab==='review')review()
  else if(tab==='lab')lab()
  else if(tab==='structure')structure()
+ else if(tab==='post-review')postReviewView(h)
  else if(tab==='account')accountView()
  else if(tab==='drafts')draftsView()
  else if(tab==='import')importDraftsView()

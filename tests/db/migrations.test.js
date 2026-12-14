@@ -14,12 +14,12 @@ test('clean-DB migrations create schema, enforce constraints, and are idempotent
   const { pool, cleanup } = await createEphemeralDb('lex_mig_clean');
   try {
     const first = await runMigrations({ pool });
-    assert.deepEqual(first.applied, ['0001_initial.sql']);
-    assert.equal(first.latestVersion, 1);
+    assert.deepEqual(first.applied, ['0001_initial.sql', '0002_milestone2_post_review.sql']);
+    assert.equal(first.latestVersion, 2);
 
     const status = await getMigrationStatus({ pool });
     assert.equal(status.upToDate, true);
-    assert.equal(status.appliedLatest, 1);
+    assert.equal(status.appliedLatest, 2);
 
     const second = await runMigrations({ pool });
     assert.deepEqual(second.applied, []);
@@ -29,13 +29,27 @@ test('clean-DB migrations create schema, enforce constraints, and are idempotent
     );
     const tables = tablesRes.rows.map((r) => r.tablename);
     for (const expected of [
+      'amendment_collab_ops',
+      'amendment_comments',
+      'amendment_drafts',
+      'amendment_review_cursors',
+      'amendment_revisions',
+      'amendment_suggestions',
+      'amendment_threads',
       'auth_identities',
       'auth_recovery_tokens',
+      'baseline_corrections',
+      'baseline_editions',
+      'baseline_provisions',
       'document_revisions',
       'documents',
       'draft_imports',
       'editorial_events',
+      'export_packages',
       'provisions',
+      'revision_approvals',
+      'rule_lab_assessments',
+      'rule_lab_scenarios',
       'schema_migrations',
       'sessions',
       'source_editions',
@@ -47,6 +61,20 @@ test('clean-DB migrations create schema, enforce constraints, and are idempotent
     ]) {
       assert.ok(tables.includes(expected), `Missing table ${expected}`);
     }
+
+    // Verify editorial_events accepts both M1 and M2 event_category values
+    for (const cat of ['membership', 'baseline', 'amendment', 'review', 'rule_lab', 'export']) {
+      await pool.query(
+        `INSERT INTO editorial_events (event_category, actor_label, action) VALUES ($1, 'Tester', 'test_action')`,
+        [cat]
+      );
+    }
+    await assert.rejects(
+      pool.query(
+        `INSERT INTO editorial_events (event_category, actor_label, action) VALUES ('invalid_cat', 'Tester', 'bad')`
+      ),
+      (err) => err.code === '23514'
+    );
 
     // Verify case-insensitive unique email index
     await pool.query(
@@ -130,6 +158,41 @@ test('incremental 0002 migration upgrade preserves existing seeded/fixture rows 
     await assert.rejects(
       runMigrations({ pool, migrationsDir: tmpDir }),
       /Migration checksum mismatch/
+    );
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+    await cleanup();
+  }
+});
+
+test('upgrading from 0001_initial.sql to real 0002_milestone2_post_review.sql preserves M1 data and expands editorial_events', async () => {
+  const { pool, cleanup } = await createEphemeralDb('lex_mig_0002');
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lex-mig2-'));
+  try {
+    fs.copyFileSync(
+      path.join(MIGRATIONS_DIR, '0001_initial.sql'),
+      path.join(tmpDir, '0001_initial.sql')
+    );
+    await runMigrations({ pool, migrationsDir: tmpDir });
+
+    await pool.query(
+      `INSERT INTO editorial_events (event_category, actor_label, action) VALUES ('membership', 'Admin', 'seeded')`
+    );
+
+    fs.copyFileSync(
+      path.join(MIGRATIONS_DIR, '0002_milestone2_post_review.sql'),
+      path.join(tmpDir, '0002_milestone2_post_review.sql')
+    );
+    const upg = await runMigrations({ pool, migrationsDir: tmpDir });
+    assert.deepEqual(upg.applied, ['0002_milestone2_post_review.sql']);
+    assert.equal(upg.latestVersion, 2);
+
+    const m1Row = await pool.query(`SELECT event_category, action FROM editorial_events`);
+    assert.equal(m1Row.rowCount, 1);
+    assert.equal(m1Row.rows[0].event_category, 'membership');
+
+    await pool.query(
+      `INSERT INTO editorial_events (event_category, actor_label, action) VALUES ('baseline', 'Reviewer', 'imported')`
     );
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
