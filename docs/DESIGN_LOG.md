@@ -8,6 +8,8 @@ Lex is an unreviewed web prototype for Provincetown. The [build guide](../protot
 
 [Decision 0002](decisions/0002-adjacent-groups.md) extends the single-example editor to the full reader. Enter Structure from an active passage or browse by collection and topic. A visual group retains its independent links. A list of sibling items can share one citation. Group consecutive provisions starting at General § 4-1-1, Parking § 4-10-1, Harbor § 1-3-16 or Zoning § 5300. Test an intentional gap before confirming.
 
+**Release check** — Testing [the first expanded viewer](https://github.com/Town-of-Provincetown/lex/commit/d8f73c3) exposed a stale selection after Apply. Clear checked blocks even after they become members of a saved group. Regression coverage creates two ranges per collection, reloads, removes the second and confirms the first remains intact.
+
 **Open question** — How should a reviewer reconcile a saved grouping when an imported edition changes? Current storage stays local and checks source identity.
 
 ## December 14, 2026 · Shareable viewer
