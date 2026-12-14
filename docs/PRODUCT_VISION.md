@@ -26,3 +26,17 @@ A board member asks which examples would change under a proposed rule. Show the 
 ## Questions for discovery
 
 Ask residents to locate a restriction and explain its exceptions. Ask the clerk to reconstruct a past amendment using existing records. Ask counsel which evidence establishes an effective date for each type of rule. Record where participants hesitate before adding more features.
+
+## Reader prototype
+
+The first charrette paired a resident library with a hypothetical amendment review and a rule interpretation exercise. A four-column catalog then tested fast, comprehensive lookup. The full index remains available for comparison.
+
+The current reader keeps collections on the left, continuous text in the center and incoming citations on the right. Narrow screens expose those panels on demand. A reader can preview a citation before leaving a provision and return by breadcrumb. The original PDF is supporting evidence. Source pagination stays out of navigation.
+
+Use the Town Tools Bid Manager palette, typography and controls for continuity. McMaster-Carr inspired the compact browse-and-search interaction. Preserve the reading position and keep the law legible when adding tools.
+
+## An editor repairs the reading structure
+
+In Structure, choose a passage in any collection and select adjacent blocks. For example, select the eight motions in General By-Laws § 4-2-1 and preview one ordered list. The inspector shows the parent and whether text and order match. Apply locally, read the result in context and undo. Ask the editor which legal provision they would cite and whether they believe anything was enacted or published. If either answer is unclear, revisit the controls and labels before expanding this workflow.
+
+See [the design decision](decisions/0003-editorial-history.md) for alternatives and limits.

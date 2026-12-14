@@ -1,0 +1,13 @@
+# Working on Lex
+
+Start with [the design log](docs/DESIGN_LOG.md) for the current prototype, decisions and open questions. Check the current branch, working tree and recent commits. The [product vision](docs/PRODUCT_VISION.md) describes users and workflows. The [architecture](docs/ARCHITECTURE.md) covers proposed records and responsibilities. The [prototype guide](prototype/README.md) gives build and test commands.
+
+## Preserve meaning
+
+- Treat source edition, legal text, editorial structure, publication and model verification as distinct. Read [Decision 0001](docs/decisions/0001-structure.md) before changing the editor or citation behavior.
+- Preserve the original sequence, printed labels, citation scope and existing deep links. Check ambiguous matches against the [source register](research/provincetown/SOURCES.md). Document uncertainty.
+- Work in prototype/src. Rebuild both outputs and test affected workflows on desktop and mobile. Keep generated Town content out of source branches. Deploy each alpha iteration by pushing to design/structure-mode. Confirm the Deploy Lex alpha workflow succeeds and verify the public reader. The build guide describes publication to gh-pages.
+
+## Leave context with the change
+
+When committing a meaningful iteration, include the user problem, behavior change, tradeoffs and checks in the commit body or linked design note. Update the relevant living document in the same change. Add a dated entry to the design log with the test case and outstanding question. For enduring decisions, add a numbered record under docs/decisions with context, options, decision, consequences and verification. Mark superseded decisions and link to their replacements rather than rewriting history. Distinguish proposals from tested behavior.

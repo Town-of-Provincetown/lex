@@ -1,0 +1,214 @@
+new ResizeObserver(([e])=>document.documentElement.style.setProperty("--header-height",e.target.offsetHeight+"px")).observe(document.querySelector("header"))
+// Source offsets remain private import metadata. The reader navigates by topic and block.
+const printedIndexes={g:[2,4,5,6,7],p:[2,3],z:[3],h:[2]}
+const streams={},rows=[],aliases=new Map()
+for(const c of codes){
+ const stream=streams[c]=[]
+ for(let n=1;n<=pages[c].length;n++){
+  if(printedIndexes[c].includes(n))continue
+  const items=pageBlocks[c+n]
+  let last=stream.length-1
+  while(last>=0&&stream[last].kind==='note')last--
+  const prior=stream[last],head=items[0]
+  if(prior&&head&&!head.num&&!head.kind&&!prior.kind&&
+     /[a-zA-Z,]$/.test(prior.text)&&/^[a-z]/.test(head.text)&&
+     !topics[c].some(([start])=>start===n)){
+   prior.text+=' '+head.text
+   aliases.set(token(head),prior)
+   if(head.owner){
+    const owner=sections.get(c+'/'+head.owner)
+    if(owner)owner.parts=owner.parts.filter(part=>part!==head)
+   }
+   stream.push(...items.slice(1))
+  }else stream.push(...items)
+ }
+ for(const b of stream)rows.push({b,low:b.text.toLowerCase().replace(/[–—]/g,'-')})
+}
+let syncReader=null,scheduled=false
+function scheduleSync(){
+ if(scheduled)return
+ scheduled=true
+ requestAnimationFrame(()=>{scheduled=false;syncReader?.()})
+}
+addEventListener('scroll',scheduleSync,{passive:true})
+addEventListener('resize',scheduleSync)
+function updateNavigation(c,b){
+ const path=href(c,b.n),topic=$('.topiccrumb')
+ if(!topic)return
+ activeBlock=b;activePage=titleAt(c,b.n)
+ showReferences(b)
+ const branch=document.querySelector('[data-code="'+c+'"]').nextElementSibling
+ if(topic.hash!==path){
+  topic.href=path;topic.textContent=activePage
+  branch.querySelector('.selected')?.classList.remove('selected')
+  branch.querySelector('.sectionlinks')?.remove()
+  const a=branch.querySelector('[href="'+path+'"]')
+  a.classList.add('selected');a.insertAdjacentHTML('afterend',sectionList(c,b.n))
+  branch.scrollTop=a.offsetTop-50
+ }
+ const num=b.owner||b.num||''
+ $('.sectioncrumb').textContent=num?'›  § '+num:''
+ if(typeof schedulePreferencesSave==='function')schedulePreferencesSave({lastCollection:b.c,lastTopicSlug:slug(activePage),lastBlockId:b.id,lastHash:location.hash||address(b)})
+ const old=branch.querySelector('.current'),link=num?branch.querySelector('[href="#code/'+edition[c]+'/'+c+'/'+num+'"]'):null
+ if(old!==link){
+  old?.classList.remove('current')
+  if(link){
+   link.classList.add('current')
+   if(link.offsetTop<branch.scrollTop||link.offsetTop+link.offsetHeight>branch.scrollTop+branch.clientHeight)branch.scrollTop=link.offsetTop-80
+  }
+ }
+}
+function read(c,n,q='',scope='',target=null){
+ const [icon,name,date,,url]=collections[c],stream=streams[c]
+ const seek=target||stream.find(b=>b.n>=n)||stream.at(-1)
+ const start=aliases.get(token(seek))||stream.find(b=>b===seek)||stream[0]
+ const dest='#search/'+encodeURIComponent(q)+'/'+scope
+ let html='',current=''
+ const tableText=new Map()
+ for(const [i,raw] of pages[c].entries()){
+  if(printedIndexes[c].includes(i+1))continue
+  if(c==="g"&&i>=7&&i<98)continue
+  const lines=raw.split('\n').filter(x=>x.trim()!==String(i+1)&&!/^\s*Town of Provincetown(?: General By-Laws| Harbor Regulations|, Massachusetts – Zoning By-laws)\s*(?:Page )?\d*$/i.test(x))
+  if(lines.filter(x=>/\S {5,}\S/.test(x)).length<5)continue
+  const key=titleAt(c,i+1)
+  tableText.set(key,(tableText.get(key)||'')+lines.join('\n').trimEnd()+'\n')
+ }
+ for(const b of stream){
+  const topic=titleAt(c,b.n)
+  if(topic!==current){
+   current=topic
+   html+=`<h2 class="streamtitle ${b.kind==='chapter'?'duplicate':''}" data-start="${b.id}">${topic}</h2>`
+   if(tableText.has(topic))html+=`<details class="alignment"><summary>View aligned columns</summary><pre tabindex="0">${escapeHTML(tableText.get(topic))}</pre></details>`
+  }
+  if(b.c==='p'&&b.num==='4-10-3')html+='<a class="link example" href="#review">Review example →</a>'
+  if(c==='h'&&b.n===55){
+   html+='<div id="block-'+b.id+'" class="block">MacMillan Pier map</div>'
+  }else html+=blockHTML(b,b===start?q:'')
+  const image=figures[c+b.n]
+  if(image&&pageBlocks[c+b.n].at(-1)===b){
+   const map=c==='h'&&b.n===55||c==='z'&&b.n===129
+   html+=`<details ${map?'open':''}><summary>${map?'Map':'Source illustration'}</summary><img width="1224" height="1584" loading="lazy" src="${image}" alt="${topic}"></details>`
+  }
+ }
+ const draftNote=(typeof isSignedIn==='function'&&isSignedIn()&&syncState.document&&syncState.collection===c)
+  ?` · Private draft: ${escapeHTML(syncState.document.title)} (Rev ${syncState.document.currentRevisionNumber})`:''
+ shell(c,start.n,`<div class="panel sheet"><article><div class="streammeta row between"><span>${date} edition · Unreviewed extraction${draftNote} ${dirty(c)?'<a class="link" href="#structure/'+token(start)+'">Private draft preview</a>':''}</span><button class="btn" id="copy">@copy@ Copy citation</button></div><div id="law">${html}</div></article></div>`,null,start)
+ const law=$('#law')
+ decorateGroups(law,stream)
+ const nodes=Array.from(law.querySelectorAll('.block'))
+ const el=document.getElementById('block-'+start.id)
+ if(target)el.classList.add('focused')
+ mountReferences(c,law)
+ const bar=$('.crumbs')
+ bar.insertAdjacentHTML('beforeend',`<a class="returnlink link" href="${q?dest:url}" ${q?'':'target="_blank"'}>${q?'← Results':'Source PDF @arrow-up-right@'}</a>`)
+ const top=()=>document.querySelector('header').offsetHeight+bar.offsetHeight+18
+ updateNavigation(c,start)
+ const spot=!target&&law.querySelector('[data-start="'+start.id+'"]')||el
+ function jump(){
+  if(start===stream[0])scrollTo(0,0)
+  else scrollBy(0,spot.getBoundingClientRect().top-top())
+  updateNavigation(c,start)
+ }
+ if(restore){
+  scrollTo(0,restore.y)
+  updateNavigation(c,blocks.get(restore.block)||start)
+  restore=null
+ }else jump()
+ syncReader=()=>{
+  if(!law.isConnected){syncReader=null;return}
+  let lo=0,hi=nodes.length
+  const y=top()+22
+  while(lo<hi){
+   const mid=(lo+hi)>>1
+   if(nodes[mid].getBoundingClientRect().top<=y)lo=mid+1
+   else hi=mid
+  }
+  let i=Math.max(0,lo-1)
+  const next=nodes[lo]?.previousElementSibling
+  if(next?.matches('h2,.alignment')&&next.getBoundingClientRect().top<=y+25)i=lo
+  if(stream[i]!==activeBlock)updateNavigation(c,stream[i])
+ }
+ scheduleSync()
+ $('#copy').onclick=async()=>{
+  const b=activeBlock||start,num=b.owner||b.num
+  const cited=groupFor.get(b)?.parent||b
+  const citation='Town of Provincetown, '+name+', '+(num?'§ '+num:titleAt(c,b.n))+' ('+date+'). '+new URL(address(cited),location.href).href
+  try{await navigator.clipboard.writeText(citation);$('#copy').textContent='Citation copied'}catch{prompt('Copy citation',citation)}
+ }
+}
+// A selection can be revisited after manually scrolling away from it.
+document.addEventListener('click',e=>{
+ const a=e.target.closest('.tree a,.crumbs a')
+ if(a&&a.hash===location.hash&&!e.ctrlKey&&!e.metaKey){e.preventDefault();render()}
+})
+
+// Index the same resolved citations used by inline previews, once per citing block.
+const incoming=new Map()
+for(const {b} of rows){
+ for(const {target,m} of references(b)){
+  const key=token(target)
+  if(!incoming.has(key))incoming.set(key,new Map())
+  const sources=incoming.get(key)
+  if(!sources.has(b))sources.set(b,m.index)
+ }
+}
+function sourceLink(b,i,num){
+ const start=Math.max(0,i-55),end=i+num.length+66
+ const left=b.text.slice(start,i).replace(start?/^\S*\s+/:/^$/,'')
+ const right=b.text.slice(i+num.length,end).replace(end<b.text.length?/\s+\S*$/:/^$/,'')
+ return `<a href="${address(b)}" class="incoming-link">
+ <small>${collections[b.c][1]}</small>
+ <div class="row between"><b>${b.owner?'§ '+b.owner:escapeHTML(titleAt(b.c,b.n))}</b>@arrow-right@</div>
+ <p>${start?'…':''}${escapeHTML(left)}<strong>${num}</strong>${escapeHTML(right)}${end<b.text.length?'…':''}</p></a>`
+}
+function mountReferences(c,law){
+ const workspace=$('.workspace')
+ workspace.classList.add('withrefs')
+ workspace.insertAdjacentHTML('beforeend',`<aside id="incoming" class="panel" aria-label="Referenced by"><div class="refheader row between"><h2>Referenced by</h2><span class="tag"></span><button class="refclose btn">Close</button></div><div class="refsubject"></div><div class="reflist"></div><div class="refnote">Based on matching citations in all four collections. Some references may be missing.</div></aside>`)
+ $('.crumbs').insertAdjacentHTML('beforeend','<button class="refbutton link" aria-controls="incoming" aria-expanded="false">References & history</button>')
+ const pane=$('#incoming'),toggle=$('.refbutton'),close=$('.refclose')
+ panelTabs(c,pane)
+ function open(state){
+  pane.classList.toggle('revealed',state)
+  toggle.setAttribute('aria-expanded',state)
+  if(state){$('.tree').classList.remove('shown');close.focus()}else toggle.focus()
+ }
+ toggle.onclick=()=>open(!pane.classList.contains('revealed'))
+ close.onclick=()=>open(false)
+ workspace.addEventListener('keydown',e=>{if(e.key==='Escape'&&pane.classList.contains('revealed'))open(false)})
+ $('.drawer').addEventListener('click',()=>{if(pane.classList.contains('revealed'))open(false)})
+ pane.addEventListener('click',e=>{
+  const a=e.target.closest('.incoming-link')
+  if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
+  const b=blocks.get(pane.dataset.block)
+  const num=b.owner||b.num
+  trail.push({label:collections[c][1]+' '+(num?'§ '+num:titleAt(c,b.n)),hash:address(b),y:scrollY,block:token(b)})
+  if(a.hash===location.hash){e.preventDefault();render()}
+ })
+ law.addEventListener('click',e=>{
+  const node=e.target.closest('.block')
+  if(!node||e.target.closest('a,button')||!getSelection().isCollapsed)return
+  const b=blocks.get(c+'/'+node.id.slice(6))
+  if(b)updateNavigation(c,b)
+ })
+}
+function showReferences(b){
+ const pane=$('#incoming')
+ if(!pane)return
+ const num=b.owner||b.num,key=b.c+'/'+(num||b.id)
+ pane.dataset.block=token(b)
+ const node=document.getElementById('block-'+b.id)
+ const old=$('#law .reading')
+ if(old!==node){old?.classList.remove('reading');node?.classList.add('reading')}
+ if(pane.dataset.key===key)return
+ pane.dataset.key=key
+ showTimeline(b.c,pane,b)
+ const entries=incoming.get(key)||new Map(),count=entries.size
+ $('.refheader .tag').textContent=count
+ $('.refbutton').textContent='Refs · '+count+' / History'
+ $('.refsubject').textContent=num?collections[b.c][1]+' · § '+num:'No numbered provision selected'
+ const list=$('.reflist')
+ list.innerHTML=count?[...entries].map(([source,i])=>sourceLink(source,i,num)).join(''):
+ `<div class="refempty">${num?'No matching citations found for this section.':'Select a numbered provision in the text to see its references.'}<a class="link" href="${address(sections.get('z/5300'))}">Explore Zoning § 5300 →</a></div>`
+ list.scrollTop=0
+}

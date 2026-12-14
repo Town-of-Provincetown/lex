@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [ -d /usr/lib/postgresql/18/bin ]; then
+  export PATH="/usr/lib/postgresql/18/bin:$PATH"
+fi
+
+# Isolated backup & restore verification script for Lex.
+# Usage: verify-backup-restore.sh [dump-file] [target-server-database-url]
+# - If [dump-file] is omitted, dumps current $DATABASE_URL to a temporary directory.
+# - Creates an isolated temporary database lex_restore_verify_<pid>, restores into it,
+#   verifies schema_migrations, source_editions, provisions, documents, document_revisions,
+#   and workspace_memberships integrity, and drops the temp DB in an EXIT trap.
+# Never prints DATABASE_URL or credentials.
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DUMP_ARG="${1:-}"
+SERVER_DB_URL="${2:-${DATABASE_URL:-}}"
+
+if [ -z "$SERVER_DB_URL" ]; then
+  echo '{"event":"backup_verify_failed","error":"DATABASE_URL is not set"}' >&2
+  exit 1
+fi
+
+for bin in psql pg_restore; do
+  if ! command -v "$bin" >/dev/null 2>&1; then
+    printf '{"event":"backup_verify_failed","error":"Required binary not found: %s"}\n' "$bin" >&2
+    exit 1
+  fi
+done
+
+# Rewrite database path component in a postgres:// or postgresql:// URI without printing it.
+rewrite_db_url() {
+  local url="$1"
+  local new_db="$2"
+  local base query prefix
+  base="${url%%\?*}"
+  if [ "$base" = "$url" ]; then
+    query=""
+  else
+    query="?${url#*\?}"
+  fi
+  prefix="${base%/*}"
+  if [ -z "$prefix" ] || [[ "$prefix" == *":/" ]]; then
+    printf '%s/%s%s' "$base" "$new_db" "$query"
+  else
+    printf '%s/%s%s' "$prefix" "$new_db" "$query"
+  fi
+}
+
+TEMP_DB="lex_restore_verify_$$"
+ADMIN_DB_URL="${PGADMIN_URL:-$(rewrite_db_url "$SERVER_DB_URL" "postgres")}"
+TARGET_DB_URL="$(rewrite_db_url "$SERVER_DB_URL" "$TEMP_DB")"
+
+TMP_DIR=""
+CREATED_DB="false"
+
+cleanup() {
+  if [ "$CREATED_DB" = "true" ]; then
+    psql "$ADMIN_DB_URL" -v ON_ERROR_STOP=1 -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '${TEMP_DB}' AND pid <> pg_backend_pid();" >/dev/null 2>&1 || true
+    psql "$ADMIN_DB_URL" -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS \"${TEMP_DB}\";" >/dev/null 2>&1 || true
+  fi
+  if [ -n "$TMP_DIR" ] && [ -d "$TMP_DIR" ]; then
+    rm -rf "$TMP_DIR"
+  fi
+}
+trap cleanup EXIT
+
+DUMP_FILE="$DUMP_ARG"
+if [ -z "$DUMP_FILE" ]; then
+  TMP_DIR="$(mktemp -d)"
+  BACKUP_JSON="$("${SCRIPT_DIR}/backup-db.sh" "$SERVER_DB_URL" "$TMP_DIR")"
+  DUMP_FILE="$(ls -1 "${TMP_DIR}"/lex-*.dump | head -n 1)"
+  if [ -z "$DUMP_FILE" ] || [ ! -f "$DUMP_FILE" ]; then
+    echo '{"event":"backup_verify_failed","error":"Temporary backup did not produce a dump file"}' >&2
+    exit 1
+  fi
+fi
+
+# Create isolated verification database
+psql "$ADMIN_DB_URL" -v ON_ERROR_STOP=1 -c "CREATE DATABASE \"${TEMP_DB}\";" >/dev/null
+CREATED_DB="true"
+
+# Restore dump into isolated database (also validates .sha256 if present)
+"${SCRIPT_DIR}/restore-db.sh" "$DUMP_FILE" "$TARGET_DB_URL" >/dev/null
+
+# Verify restored schema, seed invariants, and relational integrity
+VERIFY_ROW="$(psql "$TARGET_DB_URL" -X -A -t -v ON_ERROR_STOP=1 <<'SQL'
+SELECT
+  (SELECT COALESCE(MAX(version), 0) FROM schema_migrations),
+  (SELECT COUNT(*) FROM source_editions),
+  (SELECT COUNT(*) FROM provisions),
+  (SELECT COUNT(*) FROM documents),
+  (SELECT COUNT(*) FROM document_revisions),
+  (SELECT COUNT(*) FROM workspace_memberships),
+  (SELECT COUNT(*) FROM documents d LEFT JOIN document_revisions r ON d.current_revision_id = r.id WHERE d.current_revision_id IS NOT NULL AND r.id IS NULL),
+  (SELECT COUNT(*) FROM document_revisions r LEFT JOIN documents d ON r.document_id = d.id WHERE d.id IS NULL),
+  (SELECT COUNT(*) FROM workspace_memberships wm LEFT JOIN workspaces w ON wm.workspace_id = w.id LEFT JOIN users u ON wm.user_id = u.id WHERE w.id IS NULL OR u.id IS NULL);
+SQL
+)"
+
+IFS='|' read -r MIG_VER EDITIONS_CNT PROVISIONS_CNT DOCS_CNT REVS_CNT MEMBERS_CNT ORPHAN_DOCS ORPHAN_REVS ORPHAN_MEMBERS <<<"$VERIFY_ROW"
+
+if [ "${MIG_VER:-0}" -lt 1 ]; then
+  printf '{"event":"backup_verify_failed","error":"Expected schema_migrations version >= 1, got %s"}\n' "${MIG_VER:-0}" >&2
+  exit 1
+fi
+if [ "${EDITIONS_CNT:-0}" -ne 4 ]; then
+  printf '{"event":"backup_verify_failed","error":"Expected source_editions count = 4, got %s"}\n' "${EDITIONS_CNT:-0}" >&2
+  exit 1
+fi
+if [ "${PROVISIONS_CNT:-0}" -lt 4798 ]; then
+  printf '{"event":"backup_verify_failed","error":"Expected provisions count >= 4798, got %s"}\n' "${PROVISIONS_CNT:-0}" >&2
+  exit 1
+fi
+if [ "${ORPHAN_DOCS:-0}" -ne 0 ] || [ "${ORPHAN_REVS:-0}" -ne 0 ] || [ "${ORPHAN_MEMBERS:-0}" -ne 0 ]; then
+  printf '{"event":"backup_verify_failed","error":"Integrity check failed (orphanDocs=%s, orphanRevs=%s, orphanMembers=%s)"}\n' \
+    "${ORPHAN_DOCS:-0}" "${ORPHAN_REVS:-0}" "${ORPHAN_MEMBERS:-0}" >&2
+  exit 1
+fi
+
+printf '{"event":"backup_verify_passed","tempDb":"%s","migrationVersion":%s,"sourceEditions":%s,"provisions":%s,"documents":%s,"documentRevisions":%s,"workspaceMemberships":%s}\n' \
+  "$TEMP_DB" "$MIG_VER" "$EDITIONS_CNT" "$PROVISIONS_CNT" "$DOCS_CNT" "$REVS_CNT" "$MEMBERS_CNT"

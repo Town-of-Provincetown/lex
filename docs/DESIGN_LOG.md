@@ -1,0 +1,83 @@
+# Lex design log
+
+## Start here
+
+Lex is an unreviewed web prototype for Provincetown. The [build guide](../prototype/README.md) reproduces it without chat attachments. Use [product vision](PRODUCT_VISION.md) for user goals, [architecture](ARCHITECTURE.md) for the proposed system and [roadmap](../ROADMAP.md) for milestones. The [source register](../research/provincetown/SOURCES.md) and [shellfish pilot](../research/provincetown/SHELLFISH.md) document evidence and assumptions.
+
+## December 14, 2026 · Multi-user Railway backend, backups, and CI-gated cutover
+
+Staff needed to save and resume private Structure drafts across devices, collaborate in scoped workspaces without GitHub accounts, and migrate browser-local work safely onto a backed-up Railway service while preserving anonymous public reading and the `gh-pages` static fallback. Lex now pairs the reader with an Express + PostgreSQL 18 backend (`server/`), local scrypt authentication with optional OIDC SSO, workspace RBAC, optimistic revision concurrency (`expectedRevision` + `idempotencyKey`), autosave/offline state recovery, legacy `lex-draft-export/v1` export/import, redacted JSON logging, daily `03:00 UTC` PostgreSQL backups (`scripts/backup-db.sh` / `scripts/backup-scheduler.js`) with isolated restore verification (`scripts/verify-backup-restore.sh`), CI-gated Railway staging/production deployments (`.github/workflows/ci.yml`, `backup-verify.yml`, `alpha.yml`), and operational runbooks ([Operations](OPERATIONS.md), [Migration & Recovery](MIGRATION_RECOVERY.md), [Cutover Runbook](CUTOVER_RUNBOOK.md)).
+
+**Tradeoffs** — Kept the existing static `gh-pages` reader (`prototype/Lex.html`) completely isolated from PostgreSQL and private drafts, and retained `main`'s manual `editorial.yml` workflow until in-app approval and publication (`#15`, `#19`) replace it. Runtime containers install PostgreSQL 18 client tools (`postgresql-client-18`) so `pg_dump`/`pg_restore` match the Railway PostgreSQL 18 server version.
+
+**Check** — Run `npm run test:reader`, `npm test`, `npm run test:e2e`, and `./scripts/verify-backup-restore.sh` against PostgreSQL 18, and verify `/readyz` on Railway staging and production after deployment.
+
+**Open question** — Once `#15` adds the in-app review and approval queue and `#19` validates end-to-end in-app publication parity, when should `.github/workflows/editorial.yml` be retired?
+
+## December 14, 2026 · Reviewed Structure publication
+
+[Decision 0004](decisions/0004-repository-editorial-revisions.md) lets another browser see an approved edit without sharing local storage. Editors prepare a private comparison and use GitHub to approve publication. The reader shows commit-linked history and offers reviewed reversals. The authenticated handoff needs a copy and paste while the viewer remains static.
+
+**Reproduce** — Run test-shared.cjs to review § 4-2-1, commit it in an isolated repository, verify the result from a separate browser, reject stale input and reverse it. Check the original legislative text and dates throughout.
+
+**Open question** — Which changes need a second approver, and which models depend on those passages?
+
+## December 14, 2026 · Proposed shared editorial history
+
+[Proposal 0004](decisions/0004-repository-editorial-revisions.md) records how to share a clerk’s formatting corrections while preserving the legislative record. Begin with persistent block IDs and source-bound structure files. Test publication and reversal of § 4-2-1 from a second browser. Shared writes are unimplemented. Who approves publication, and how should existing local edits be reconciled?
+
+## December 14, 2026 · Publish each alpha iteration
+
+Reviewers needed the live viewer to follow the development branch. [Release 04ea697](https://github.com/Town-of-Provincetown/lex/commit/04ea697) published the tested reader from 5b6f9a3. Its public bytes matched the local build. The [alpha workflow](../.github/workflows/alpha.yml) now runs on pushes to design/structure-mode and checks the public file against the tested artifact. Source branches still exclude generated Town content.
+
+**Check** — Inspect the build and publish jobs and open [Structure](https://town-of-provincetown.github.io/lex/Lex.html#structure). The live alpha remains an unreviewed extraction. When should releases move to a separate approval process?
+
+## December 14, 2026 · Structural types and editorial history
+
+[Decision 0003](decisions/0003-editorial-history.md) · [Build and tests](../prototype/README.md)
+
+Editors needed to change a saved group’s type and inspect earlier edits. Select a contiguous range, preview a type, apply and retype the group. Each edition has a separate local editorial history. Undo restores the prior layout and records the reversal. The legislative timeline and hypothetical amendment remain separate.
+
+**Reproduce** — In General By-Laws § 4-2-1, select only motions 2–4 in reverse. Preview a list, change it to a quotation, reload and undo twice. Follow a child link and compare the parent citation. Desktop and mobile tests cover all four collections, including invalid history and altered previews.
+
+**Next question** — Can a clerk reliably spot when an extracted boundary is wrong or a child deserves its own citation? Review an unnumbered passage and a numbered provision before deciding how to handle exceptions or shared approval.
+
+## December 14, 2026 · Adjacent groups across collections
+
+[Decision 0002](decisions/0002-adjacent-groups.md) extends the single-example editor to the full reader. Enter Structure from an active passage or browse by collection and topic. A visual group retains its independent links. A list of sibling items can share one citation. Group consecutive provisions starting at General § 4-1-1, Parking § 4-10-1, Harbor § 1-3-16 or Zoning § 5300. Test an intentional gap before confirming.
+
+**Release check** — Testing [the first expanded viewer](https://github.com/Town-of-Provincetown/lex/commit/d8f73c3) exposed a stale selection after Apply. Clear checked blocks even after they become members of a saved group. Regression coverage creates two ranges per collection, reloads, removes the second and confirms the first remains intact.
+
+**Open question** — How should a reviewer reconcile a saved grouping when an imported edition changes? Current storage stays local and checks source identity.
+
+## December 14, 2026 · Shareable viewer
+
+Reviewers needed a URL that works outside the development session. [Publication 5cdb124](https://github.com/Town-of-Provincetown/lex/commit/5cdb124) serves the portable build of c4a7457 on a dedicated GitHub Pages branch. Check the [viewer](https://town-of-provincetown.github.io/lex/Lex.html) and [Structure deep link](https://town-of-provincetown.github.io/lex/Lex.html#structure) in a fresh browser. The public snapshot embeds unreviewed municipal text. Official publication review and shared editorial state remain open.
+
+## December 14, 2026 · Structure mode
+
+[Implementation 2e2ee45](https://github.com/Town-of-Provincetown/lex/commit/2e2ee45) · [Decision 0001](decisions/0001-structure.md)
+
+The eight motions under § 4-2-1 appeared to be independently citable. The editor now lets a reviewer group them in one ordered list, check the parent and exact sequence, apply locally and undo. The interface deliberately limits the experiment to this provision. The Review tab remains a separate hypothetical EV charging amendment.
+
+**Reproduce** — Select Structure, check the motions backwards, preview, apply, open the provision and undo. Run test-structure.cjs for the altered-preview and reload cases. Desktop and mobile checks passed.
+
+**Next question** — Can an editor distinguish a formatting list from independently citable subsections? Try a contrasting example with a clerk before generalizing grouping. Shared review, audit history and handling edits across new editions are still open.
+
+## December 14, 2026 · Reader baseline
+
+[Baseline 7e6dffc](https://github.com/Town-of-Provincetown/lex/commit/7e6dffc) consolidates the earlier local experiments. Their individual steps predate Git tracking.
+
+| User problem | Design response | How to check |
+| --- | --- | --- |
+| Residents needed quick access to actual law | A compact index and local full-text search replaced PDF-first browsing. The Tools Bid Manager informed styling. | Search Ryder Street and open the matching passage. |
+| Switching collections lost context | Keep expandable collections to the left and the law in the center. | Compare § 4-1-1 in the General By-Laws and Parking and Traffic. |
+| Printed pagination broke reading flow | Continuous text follows topics and provisions. Keep original offsets for source checks. | Scroll across chapters and watch the breadcrumb. |
+| Following references displaced the reader | Preview inline, jump when needed and return to the original passage. | Follow Harbor § 1-3-16 to General By-Laws § 9-4 and return. |
+| Readers needed to see incoming citations | The right panel indexes explicit matching passages across four collections. | Inspect Zoning § 5300. Several excerpts may come from the same provision. |
+
+**Still open** — Validate text extraction, tables, inferred headings, citations and accessibility. The reference count cannot establish legal dependency or complete coverage. The Rule Lab simulates the documented examples locally.
+
+## Adding an iteration
+
+Record the date, problem, change, evidence, unresolved question and link to a decision or implementation. Use a relative document link if the commit does not yet exist. Keep testable examples and the reasoning behind changes here. Leave setup details in the build guide.

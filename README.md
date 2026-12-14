@@ -2,9 +2,12 @@
 
 Lex is a proposed open-source municipal code library. A resident should be able to find a rule, share a stable citation and check the source. A clerk should be able to show what changed and when. For selected rules, a reviewer should be able to test how different interpretations affect the same facts.
 
-Provincetown, Massachusetts is the first proposed implementation. This repository contains product plans and research documentation. The working Lean experiment lives in the [original pilot](https://github.com/Town-of-Provincetown/tools/tree/3b6ea7dcd25d50aa15d5a4d9da19838702d8ff52/lex-lean). There is no deployed Lex service yet.
+Provincetown, Massachusetts is the first proposed implementation. This repository contains a [local reader prototype](prototype/README.md), product plans and research documentation. The working Lean experiment lives in the [original pilot](https://github.com/Town-of-Provincetown/tools/tree/3b6ea7dcd25d50aa15d5a4d9da19838702d8ff52/lex-lean). [Open the interactive prototype](https://town-of-provincetown.github.io/lex/Lex.html). It serves unreviewed archived text and saves grouping preferences in the viewer’s browser.
 
 ## Start here
+
+- [Design log](docs/DESIGN_LOG.md) connects prototype iterations to decisions, tests and open questions.
+- [Prototype guide](prototype/README.md) explains how to build the reader and try Structure mode.
 
 - [Product vision](docs/PRODUCT_VISION.md) describes the public and staff workflows.
 - [Roadmap](ROADMAP.md) defines a first demonstration and how to evaluate it.

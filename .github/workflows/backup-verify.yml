@@ -1,0 +1,73 @@
+name: Verify Backup and Restore
+
+on:
+  schedule:
+    - cron: '15 4 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-backup-restore:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: lex
+          POSTGRES_PASSWORD: lex
+          POSTGRES_DB: lex
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U lex -d lex"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=12
+    env:
+      DATABASE_URL: postgresql://lex:lex@127.0.0.1:5432/lex
+      PGSSLMODE: disable
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install PostgreSQL 18 client tools and dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y --no-install-recommends postgresql-client-18
+          echo "/usr/lib/postgresql/18/bin" >> "$GITHUB_PATH"
+          /usr/lib/postgresql/18/bin/pg_dump --version
+          npm ci --omit=dev
+
+      - name: Verify backup and isolated restore on ephemeral seeded PostgreSQL
+        run: |
+          bash -n scripts/*.sh
+          node --check scripts/backup-scheduler.js
+          npm run db:migrate
+          npm run db:seed
+          ./scripts/verify-backup-restore.sh
+
+      - name: Verify production dump restore into isolated CI PostgreSQL (when configured)
+        env:
+          PRODUCTION_DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+        run: |
+          if [ -z "${PRODUCTION_DATABASE_URL:-}" ]; then
+            echo "PRODUCTION_DATABASE_URL secret not configured; ephemeral restore check already passed."
+            exit 0
+          fi
+          PROD_BACKUP_DIR="$(mktemp -d)"
+          trap 'rm -rf "$PROD_BACKUP_DIR"' EXIT
+          ./scripts/backup-db.sh "$PRODUCTION_DATABASE_URL" "$PROD_BACKUP_DIR"
+          DUMP_FILE="$(ls -1 "$PROD_BACKUP_DIR"/lex-*.dump | head -n 1)"
+          ./scripts/verify-backup-restore.sh "$DUMP_FILE" "$DATABASE_URL"

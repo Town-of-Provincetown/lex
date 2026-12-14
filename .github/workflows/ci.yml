@@ -1,0 +1,172 @@
+name: Lex CI & Deploy
+
+on:
+  push:
+    branches: [design/structure-mode, main]
+  pull_request:
+
+concurrency:
+  group: lex-ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  reader-and-server-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: lex
+          POSTGRES_PASSWORD: lex
+          POSTGRES_DB: lex
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U lex -d lex"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=12
+    env:
+      DATABASE_URL: postgresql://lex:lex@127.0.0.1:5432/lex
+      PGSSLMODE: disable
+      NODE_ENV: test
+      LEX_ORIGIN: http://127.0.0.1:3000
+      LEX_SIGN_KEY: ci-test-sign-key-at-least-32-bytes-long-0001
+      CHROMIUM_PATH: /usr/bin/chromium
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install system, Python, and Playwright dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends poppler-utils tesseract-ocr postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y --no-install-recommends postgresql-client-18
+          echo "/usr/lib/postgresql/18/bin" >> "$GITHUB_PATH"
+          /usr/lib/postgresql/18/bin/pg_dump --version
+          python -m pip install --no-cache-dir PyMuPDF==1.26.6 Pillow==12.1.1
+          npm ci
+          npm install --no-save playwright@1.56.1
+          npx playwright install --with-deps chromium
+          sudo ln -sf "$(node -p "require('playwright').chromium.executablePath()")" /usr/bin/chromium
+
+      - name: Build reader from pinned sources
+        run: npm run build:reader
+
+      - name: Run all 6 prototype suites and publish verification
+        run: npm run test:reader
+
+      - name: Migrate and seed PostgreSQL database
+        run: |
+          npm run db:migrate
+          npm run db:seed
+
+      - name: Run DB, smoke, and API test suites
+        run: npm test
+
+      - name: Run multi-user Playwright E2E suite
+        run: npm run test:e2e
+
+      - name: Verify operational backup and restore scripts
+        run: |
+          bash -n scripts/*.sh
+          node --check scripts/backup-scheduler.js
+          ./scripts/verify-backup-restore.sh
+
+  deploy-staging:
+    needs: reader-and-server-tests
+    if: github.event_name == 'push' && github.ref == 'refs/heads/design/structure-mode'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+      RAILWAY_DEPLOY_ENABLED: ${{ vars.RAILWAY_DEPLOY_ENABLED }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Deploy to Railway staging and verify /readyz
+        run: |
+          if [ -z "${RAILWAY_TOKEN:-}" ]; then
+            if [ "${RAILWAY_DEPLOY_ENABLED:-}" = "true" ]; then
+              echo "RAILWAY_TOKEN secret is required when RAILWAY_DEPLOY_ENABLED=true" >&2
+              exit 1
+            fi
+            echo "RAILWAY_TOKEN not configured; skipping staging deploy."
+            exit 0
+          fi
+          npm install -g @railway/cli
+          railway up --ci --service lex-staging --environment staging
+          for attempt in $(seq 1 24); do
+            if curl -fsS --max-time 10 https://lex-staging-staging.up.railway.app/readyz; then
+              echo ""
+              echo "Staging /readyz healthy on attempt $attempt"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Staging /readyz probe failed after 120s" >&2
+          exit 1
+
+  deploy-production:
+    needs: reader-and-server-tests
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+      RAILWAY_DEPLOY_ENABLED: ${{ vars.RAILWAY_DEPLOY_ENABLED }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Deploy to Railway production and verify /readyz
+        run: |
+          if [ -z "${RAILWAY_TOKEN:-}" ]; then
+            if [ "${RAILWAY_DEPLOY_ENABLED:-}" = "true" ]; then
+              echo "RAILWAY_TOKEN secret is required when RAILWAY_DEPLOY_ENABLED=true" >&2
+              exit 1
+            fi
+            echo "RAILWAY_TOKEN not configured; skipping production deploy."
+            exit 0
+          fi
+          npm install -g @railway/cli
+          railway up --ci --service lex --environment production
+          for attempt in $(seq 1 24); do
+            if curl -fsS --max-time 10 https://lex-production-c2d88c83.up.railway.app/readyz; then
+              echo ""
+              echo "Production /readyz healthy on attempt $attempt"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Production /readyz probe failed after 120s" >&2
+          exit 1
