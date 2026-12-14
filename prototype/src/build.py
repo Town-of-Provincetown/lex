@@ -11,8 +11,9 @@ def load(name):
 s=load('shell.html').replace('FONT_DATA',load('inter.woff2.b64'))
 s=s.replace('CATALOG_JS',load('catalog.js').replace('SKYLINE',load('harbor.svg')))
 s=s.replace('CATALOG_CSS',load('catalog.css')+'\n'+load('structure.css'))
-s=s.replace('READER_JS','\n'.join(load(f) for f in ['provisions.js','stream.js','editorial.js','structure.js']))
-s=s.replace('SOURCE_HASHES',json.dumps(dict(zip('gphz',load('SHA256SUMS').split()[::2],strict=True))))
+s=s.replace('READER_JS','\n'.join(load(f) for f in ['provisions.js','stream.js','groups.js','editorial.js','structure.js']))
+digests=[line.split()[0] for line in load('SHA256SUMS').splitlines()]
+s=s.replace('SOURCE_HASHES',json.dumps(dict(zip('gphz',digests,strict=True))))
 icons=json.loads(load('icons.json'))
 s=re.sub('@([a-z-]+)@',lambda m:icons[m[1]],s)
 s=s.replace('PAGES_JSON',load('pages.json'))

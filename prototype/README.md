@@ -7,7 +7,7 @@ python src/import.py
 python src/build.py
 ```
 
-Open Lex.html for a portable copy or serve index.html with figures/ for smaller initial loads. Rebuild after source edits. PDFs, extracted text, illustrations and builds stay outside Git pending redistribution review. Inter and Lucide notices are in src/shell.html.
+Open Lex.html for a portable copy or serve index.html with figures/ for smaller initial loads. Rebuild after source edits. Keep PDFs, extraction caches, illustrations and builds out of source branches. Inter and Lucide notices are in src/shell.html.
 
 Run these smoke checks with Node, Playwright and /usr/bin/chromium. The tests intercept local requests and use both builds.
 
@@ -28,17 +28,14 @@ The reader uses automated extraction. Review line joins, superscripts, tables, h
 
 ## Try Structure
 
-Open a passage in the reader and choose **Structure**. Use Collection, Topic and Passage to move elsewhere. For the original example, open General By-Laws § 4-2-1 and choose **Select all 8 child blocks**. The numbered lead can also be selected separately.
+Choose **Structure** while reading to start at the active block, or open the direct Structure link for § 4-2-1. Choose a collection and topic, then check adjacent blocks. Shift-click the last checkbox for a range or check both endpoints and choose **Select everything between**. Use **Visual group** to retain separate citations. **Ordered list** requires children of one provision. Preview, apply and follow the Library link to verify the result. Choose a saved group to undo it.
 
-Select consecutive blocks in either order or Shift-click a range. Choose an ordered list, unordered list, paragraph group or quotation. A single block can also become a heading, paragraph or note. Preview the exact text, apply and choose **Read in context**. Choose **Edit** above a group to change its type. Partial overlaps and selections spanning separate provisions are unavailable.
+Select a saved group to change its structural type. Lists share a parent citation. Quotations stay within one topic and owner. A single block can be a heading, paragraph or note. **Editorial history** shows changes and reversals for the selected collection and edition. Undo restores the previous type or removes the initial grouping. Run `node src/test-editorial.cjs` for history and type changes. See [Decision 0003](../docs/decisions/0003-editorial-history.md).
 
-**Editorial history** shows changes and reversals for the selected collection and edition. Choose an entry to locate its blocks. **Undo last edit** restores the prior structure, even after reload when browser storage is available. Opening a local file may limit storage. No edits enter the source edition or legislative history.
+Groups are local to this browser. A storage warning means changes last until reload. Run `node src/test-structure.cjs` to test the editor. See [Decision 0002](../docs/decisions/0002-adjacent-groups.md).
 
-Run both checks from this directory.
+## Public prototype
 
-```sh
-node src/test-structure.cjs
-node src/test-editorial.cjs
-```
+[Lex viewer](https://town-of-provincetown.github.io/lex/Lex.html) · [Structure exercise](https://town-of-provincetown.github.io/lex/Lex.html#structure)
 
-See [Decision 0002](../docs/decisions/0002-editorial-history.md) for boundaries and persistence.
+GitHub Pages serves the root of the gh-pages branch. Lex.html embeds the four archived editions and illustrations. The small index.html redirects to it with the query and fragment intact. Keep .nojekyll. Source commits do not automatically update the published snapshot. For an authorized update, rebuild, run the checks, replace only Lex.html on gh-pages and document the source commit. Verify the deployment result and compare the public bytes to the tested file. Each browser retains its own editorial preference.

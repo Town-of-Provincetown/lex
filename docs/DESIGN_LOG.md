@@ -2,17 +2,29 @@
 
 ## Start here
 
-Lex is a local, unreviewed prototype for Provincetown. The [build guide](../prototype/README.md) reproduces it without chat attachments. Use [product vision](PRODUCT_VISION.md) for user goals, [architecture](ARCHITECTURE.md) for the proposed system and [roadmap](../ROADMAP.md) for milestones. The [source register](../research/provincetown/SOURCES.md) and [shellfish pilot](../research/provincetown/SHELLFISH.md) document evidence and assumptions.
+Lex is an unreviewed web prototype for Provincetown. The [build guide](../prototype/README.md) reproduces it without chat attachments. Use [product vision](PRODUCT_VISION.md) for user goals, [architecture](ARCHITECTURE.md) for the proposed system and [roadmap](../ROADMAP.md) for milestones. The [source register](../research/provincetown/SOURCES.md) and [shellfish pilot](../research/provincetown/SHELLFISH.md) document evidence and assumptions.
 
-## December 14, 2026 · Structure across four collections
+## December 14, 2026 · Structural types and editorial history
 
-[Decision 0002](decisions/0002-editorial-history.md) · [Build and tests](../prototype/README.md)
+[Decision 0003](decisions/0003-editorial-history.md) · [Build and tests](../prototype/README.md)
 
-Editors could repair only one list. Structure now opens from the reader and offers collection, topic and passage selectors. Select a contiguous range, preview a type, apply and retype the group. Each edition has a separate local editorial history. Undo restores the prior layout and records the reversal. The legislative timeline and hypothetical amendment remain separate.
+Editors needed to change a saved group’s type and inspect earlier edits. Select a contiguous range, preview a type, apply and retype the group. Each edition has a separate local editorial history. Undo restores the prior layout and records the reversal. The legislative timeline and hypothetical amendment remain separate.
 
 **Reproduce** — In General By-Laws § 4-2-1, select only motions 2–4 in reverse. Preview a list, change it to a quotation, reload and undo twice. Follow a child link and compare the parent citation. Desktop and mobile tests cover all four collections, including invalid history and altered previews.
 
 **Next question** — Can a clerk reliably spot when an extracted boundary is wrong or a child deserves its own citation? Review an unnumbered passage and a numbered provision before deciding how to handle exceptions or shared approval.
+
+## December 14, 2026 · Adjacent groups across collections
+
+[Decision 0002](decisions/0002-adjacent-groups.md) extends the single-example editor to the full reader. Enter Structure from an active passage or browse by collection and topic. A visual group retains its independent links. A list of sibling items can share one citation. Group consecutive provisions starting at General § 4-1-1, Parking § 4-10-1, Harbor § 1-3-16 or Zoning § 5300. Test an intentional gap before confirming.
+
+**Release check** — Testing [the first expanded viewer](https://github.com/Town-of-Provincetown/lex/commit/d8f73c3) exposed a stale selection after Apply. Clear checked blocks even after they become members of a saved group. Regression coverage creates two ranges per collection, reloads, removes the second and confirms the first remains intact.
+
+**Open question** — How should a reviewer reconcile a saved grouping when an imported edition changes? Current storage stays local and checks source identity.
+
+## December 14, 2026 · Shareable viewer
+
+Reviewers needed a URL that works outside the development session. [Publication 5cdb124](https://github.com/Town-of-Provincetown/lex/commit/5cdb124) serves the portable build of c4a7457 on a dedicated GitHub Pages branch. Check the [viewer](https://town-of-provincetown.github.io/lex/Lex.html) and [Structure deep link](https://town-of-provincetown.github.io/lex/Lex.html#structure) in a fresh browser. The public snapshot embeds unreviewed municipal text. Official publication review and shared editorial state remain open.
 
 ## December 14, 2026 · Structure mode
 

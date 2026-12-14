@@ -82,7 +82,7 @@ function read(c,n,q='',scope='',target=null){
   if(b.c==='p'&&b.num==='4-10-3')html+='<a class="link example" href="#review">Review example →</a>'
   if(c==='h'&&b.n===55){
    html+='<div id="block-'+b.id+'" class="block">MacMillan Pier map</div>'
-  }else html+=structuredBlock(b,start,q)
+  }else html+=blockHTML(b,b===start?q:'')
   const image=figures[c+b.n]
   if(image&&pageBlocks[c+b.n].at(-1)===b){
    const map=c==='h'&&b.n===55||c==='z'&&b.n===129
@@ -90,7 +90,9 @@ function read(c,n,q='',scope='',target=null){
   }
  }
  shell(c,start.n,`<div class="panel sheet"><article><div class="streammeta row between"><span>${date} edition · Unreviewed extraction</span><button class="btn" id="copy">@copy@ Copy citation</button></div><div id="law">${html}</div></article></div>`,null,start)
- const law=$('#law'),nodes=Array.from(law.querySelectorAll('.block'))
+ const law=$('#law')
+ decorateGroups(law,stream)
+ const nodes=Array.from(law.querySelectorAll('.block'))
  const el=document.getElementById('block-'+start.id)
  if(target)el.classList.add('focused')
  mountReferences(c,law)
@@ -126,7 +128,7 @@ function read(c,n,q='',scope='',target=null){
  scheduleSync()
  $('#copy').onclick=async()=>{
   const b=activeBlock||start,num=b.owner||b.num
-  const cited=edits.has(b)?editorialParent(b)||edits.get(b).items[0]:b
+  const cited=groupFor.get(b)?.parent||b
   const citation='Town of Provincetown, '+name+', '+(num?'§ '+num:titleAt(c,b.n))+' ('+date+'). '+new URL(address(cited),location.href).href
   try{await navigator.clipboard.writeText(citation);$('#copy').textContent='Citation copied'}catch{prompt('Copy citation',citation)}
  }

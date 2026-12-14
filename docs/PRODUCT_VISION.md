@@ -39,4 +39,4 @@ Use the Town Tools Bid Manager palette, typography and controls for continuity. 
 
 In Structure, choose a passage in any collection and select adjacent blocks. For example, select the eight motions in General By-Laws § 4-2-1 and preview one ordered list. The inspector shows the parent and whether text and order match. Apply locally, read the result in context and undo. Ask the editor which legal provision they would cite and whether they believe anything was enacted or published. If either answer is unclear, revisit the controls and labels before expanding this workflow.
 
-See [the design decision](decisions/0002-editorial-history.md) for alternatives and limits.
+See [the design decision](decisions/0003-editorial-history.md) for alternatives and limits.

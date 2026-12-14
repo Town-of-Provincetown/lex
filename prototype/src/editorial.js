@@ -1,68 +1,31 @@
-// Partition the continuous text without changing imported blocks or citation ownership.
-const sourceHashes=SOURCE_HASHES
-const types=new Map([['ol','Ordered list'],['ul','Unordered list'],['div','Paragraph group'],['blockquote','Quotation'],['h3','Heading'],['p','Paragraph'],['aside','Note']])
-const passages={},passageOf=new Map(),originalText=new Map(),edits=new Map(),journals={}
-function illustration(b){
- return figures[b.c+b.n]&&pageBlocks[b.c+b.n].at(-1)===b
-}
-for(const c of codes){
- const list=passages[c]=[]
- let passage
- for(const b of streams[c]){
-  originalText.set(b,b.text)
-  const topic=titleAt(c,b.n)
-  const locked=!b.text||c==='h'&&b.n===55
-  if(!passage||b.num||b.kind||locked||topic!==passage.topic||b.owner!==passage.start.owner){
-   passage={start:b,topic,items:[],locked}
-   list.push(passage)
-  }
-  passageOf.set(b,passage)
-  if(!locked)passage.items.push(b)
-  if(locked||b.kind||illustration(b))passage=null
+// Each event points to the active revision it replaces or reverses.
+// Replaying edits never modifies the source stream or the citation graph.
+const journals={}
+function install(c,prior,next){
+ const groups=groupStore.get(c)
+ if(prior){
+  groups.delete(prior)
+  for(const b of prior.items)groupFor.delete(b)
+ }
+ if(next){
+  groups.add(next)
+  for(const b of next.items)groupFor.set(b,next)
  }
 }
-function validRange(items,type){
- const first=items[0],passage=passageOf.get(first)
- if(!passage||!types.has(type)||items.length>1&&['h3','p','aside'].includes(type))return false
- const offset=passage.items.indexOf(first),index=streams[first.c].indexOf(first)
- return offset>=0&&items.every((b,i)=>passage.items[offset+i]===b&&streams[first.c][index+i]===b&&
-  blocks.get(token(b))===b&&originalText.get(b)===b.text)
-}
-function currentGroup(items){
- const group=edits.get(items[0])
- if(group&&group.items.length!==items.length)return false
- return items.every(b=>edits.get(b)===group)?group:false
-}
-function proposed(items,type){
- if(!validRange(items,type))return
- const before=currentGroup(items)
- if(before===false||before?.type===type)return
- return {items,type,before}
-}
-function install(items,group){
- for(const b of items){
-  if(group)edits.set(b,group)
-  else edits.delete(b)
- }
-}
-// Replay only complete, consistent journals. Undo is itself an event.
 function replay(c,event){
- const {stack,log}=journals[c]
+ const {log,lookup}=journals[c]
  if(!Number.isFinite(event.time)||Math.abs(event.time)>8.64e15)return false
  let change
  if(event.undo!==undefined){
-  change=stack.at(-1)
-  if(!change||event.undo!==change.id)return false
-  install(change.items,change.before)
-  stack.pop()
+  change=log[event.undo]?.change
+  if(!change||event.undo!==change.id||!groupStore.get(c).has(change))return false
+  install(c,change,change.before)
  }else{
-  const items=event.ids.map(id=>blocks.get(c+'/'+id))
-  change=proposed(items,event.type)
-  if(!change||items[0].c!==c||event.owner!==(items[0].owner||'')||
-     JSON.stringify(event.text)!==JSON.stringify(items.map(b=>b.text)))return false
-  change.id=log.length
-  install(items,change)
-  stack.push(change)
+  const items=event.parts.map(part=>lookup.get(part))
+  const before=event.before===null?null:log[event.before]?.change
+  if((before?.id??null)!==event.before||!items.every(Boolean)||groupError(items,event.type,before))return false
+  change={id:log.length,items,type:event.type,before,parent:isList(event.type)?listParent(items):null}
+  install(c,before,change)
  }
  log.push({event,change})
  return true
@@ -84,46 +47,43 @@ function record(c,event){
  }
  return true
 }
-function applyType(items,type,legacy=false){
- const first=items[0]
- return record(first.c,{time:Date.now(),ids:items.map(b=>b.id),owner:first.owner||'',text:items.map(b=>b.text),type,legacy})
+function applyType(items,type,before){
+ const c=items[0].c
+ const event={time:Date.now(),parts:items.map(b=>originals.get(b)),type,before:before?.id??null}
+ return record(c,event)&&groupFor.get(items[0])
 }
 for(const c of codes){
- const journal=journals[c]={key:'lex:editorial:v1:'+c+':'+edition[c]+':'+sourceHashes[c],log:[],stack:[]}
- try{journal.saved=localStorage.getItem(journal.key)}catch{journal.temporary=true;continue}
+ groupStore.set(c,new Set())
+ const lookup=new Map(streams[c].map(b=>[originals.get(b),b]))
+ const journal=journals[c]={key:'lex:editorial:v1:'+c+':'+edition[c]+':'+sourceHashes[c],log:[],lookup}
+ let legacy
+ try{
+  journal.saved=localStorage.getItem(journal.key)
+  if(journal.saved===null)legacy=localStorage.getItem(storageKey(c))
+ }catch{journal.temporary=true;continue}
  if(journal.saved!==null){
   try{
    const events=JSON.parse(journal.saved)
    if(!Array.isArray(events)||!events.every(event=>replay(c,event)))throw Error()
   }catch{
-   for(const b of streams[c])edits.delete(b)
+   for(const b of streams[c])groupFor.delete(b)
+   groupStore.get(c).clear()
    journal.invalid=true
-   journal.log=[];journal.stack=[]
+   journal.log=[]
   }
- }else if(c==='g'&&edition.g==='2026-10-05'){
-  const items=passageOf.get(sections.get('g/4-2-1'))?.items.slice(1)
-  if(items?.length===8&&items.every((b,i)=>b.text.startsWith((i+1)+'. '))){
-   const old=JSON.stringify({type:'ol',source:sourceHashes.g,children:items.map(b=>b.id)})
-   if(localStorage.getItem('lex:structure:'+edition.g+':g:4-2-1')===old)applyType(items,'ol',true)
-  }
+ }else{
+  try{
+   let records=JSON.parse(legacy)
+   if(legacy===null&&c==='g'){
+    const old=JSON.parse(localStorage.getItem(oldKey))
+    const items=streams.g.filter(b=>b.owner==='4-2-1'&&!b.num)
+    if(old?.source===sourceHashes.g&&old.type==='ol'&&items.length===8&&
+       items.every((b,i)=>old.children?.[i]===b.id&&b.text.startsWith((i+1)+'. ')))
+     records=[{type:'ol',parts:items.map(b=>originals.get(b))}]
+   }
+   if(Array.isArray(records))for(const r of records){
+    if(Array.isArray(r?.parts))record(c,{time:Date.now(),parts:r.parts,type:r.type,before:null,legacy:true})
+   }
+  }catch{journal.temporary=true}
  }
-}
-function editorialParent(b){
- if(!b.owner||ambiguous.has(b.c+'/'+b.owner))return
- const parent=sections.get(b.c+'/'+b.owner)
- if(parent?.parts.includes(b))return parent
-}
-function groupHTML({items,type},start,q='',preview=false){
- const list=type==='ol'||type==='ul',tag=list?'li':'span'
- const parent=editorialParent(items[0])
- const contents=items.map((b,i)=>{
-  const link=preview||parent&&!b.num||i?'':permalink(b)
-  return `<${tag} class="block" ${preview?'':'id="block-'+b.id+'"'}><span>${linked(b,b===start?q:'')}</span>${link}</${tag}>`
- }).join('')
- return `<${type} class="editorial ${list?'motions':''}" ${list?'role="list"':type==='div'?'role="group"':''}>${contents}</${type}>`
-}
-function structuredBlock(b,start,q='',preview=false){
- const group=edits.get(b)
- if(!group)return blockHTML(b,b===start?q:'',preview)
- return group.items[0]===b?groupHTML(group,start,q,preview):''
 }

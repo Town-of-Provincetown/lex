@@ -1,134 +1,206 @@
-let lastPassage
+const editURL=b=>'#structure/'+token(b)
+const example=sections.get('g/4-2-1')
+const editorTab=$('nav a[href="#structure"]')
+editorTab.addEventListener('click',e=>{
+ if(!$('#law')||!activeBlock||e.ctrlKey||e.metaKey||e.shiftKey)return
+ e.preventDefault()
+ location.hash=editURL(activeBlock)
+})
 function structure(){
- const fromReader=!!$('#law')
  syncReader=null
  if(modal.open)modal.close()
  input.value=''
- const example=sections.get('g/4-2-1')
- const landing=lastHash===''&&activeBlock===streams.g.find(b=>b.n===12)
- const saved=passageOf.get(blocks.get(history.state?.structure))
- let passage=saved||(fromReader&&!landing?passageOf.get(activeBlock):lastPassage)
- let selected=[],type='ol',preview=false
- function open(target,items=[]){
-  passage=lastPassage=target
-  history.replaceState({structure:token(target.start)},'')
-  selected=items
-  type=edits.get(items[0])?.type||'ol'
-  preview=false
-  paint()
-  scrollTo(0,0)
+ const [,key,id]=location.hash.split('/')
+ const c=codes.includes(key)?key:'g',stream=streams[c]
+ let anchor=blocks.get(c+'/'+id)||(!key?example:stream[0])
+ anchor=aliases.get(token(anchor))||anchor
+ if(!positions.has(anchor))anchor=stream[0]
+ const selected=new Set()
+ let last=null,format='group',current=null
+ const label=b=>b.owner?'§ '+b.owner:titleAt(b.c,b.n)
+ const atTopic=p=>stream.find(b=>b.n>=p)||stream.at(-1)
+ const text=b=>c==='h'&&b.n===55?'MacMillan Pier map':b.text
+ const selectedItems=()=>[...selected].sort((a,b)=>positions.get(a)-positions.get(b))
+ const groups=groupStore.get(c),journal=journals[c]
+ const option=(value,label,active)=>`<option value="${value}" ${active?'selected':''}>${escapeHTML(label)}</option>`
+ let previousTopic=''
+ view.innerHTML=`<div class="editwrap">
+  <div class="row between"><h1>Structure editor</h1><span class="tag">Source text locked</span></div>
+  <div class="tools">
+   <label>Collection<select id="collection">${codes.map(k=>option(k,collections[k][1],k===c)).join('')}</select></label>
+   <label>Jump to topic<select id="topic">${topics[c].map(([p,name])=>option(p,name,titleAt(c,anchor.n)===name)).join('')}</select></label>
+   <a href="#structure/g/4-2-1" id="example" class="link">Try § 4-2-1 →</a>
+  </div>
+  <div class="editgrid">
+   <section class="panel sourcepane">
+    <div class="row between selbar"><b id="count" role="status">Select adjacent blocks</b><button class="link" id="clear">Clear</button></div>
+    <div class="sourceblocks" role="group" aria-label="Source blocks">${stream.map((b,i)=>{
+     const topic=titleAt(c,b.n)
+     const heading=previousTopic===topic?'':`<h3>${topic}</h3>`
+     previousTopic=topic
+     return heading+`<label class="pick ${b.kind}" data-i="${i}"><input type="checkbox" value="${i}"><span>${escapeHTML(text(b))}</span></label>`
+    }).join('')}</div>
+   </section>
+   <aside class="panel pad stack inspector"></aside>
+  </div></div>`
+ const pane=$('.sourceblocks'),inspector=$('.inspector'),labels=[...pane.querySelectorAll('.pick')]
+ const row=b=>labels[positions.get(b)]
+ const box=b=>row(b).querySelector('input')
+ const jump=b=>{
+  anchor=b
+  pane.scrollTop=Math.max(0,row(b).offsetTop-32)
+  $('#topic').value=topics[c].filter(([p])=>p<=b.n).at(-1)[0]
+  labels.forEach(el=>el.classList.remove('here'))
+  row(b).classList.add('here')
  }
- function options(entries,value){
-  return entries.map(([key,label])=>`<option value="${key}" ${key===value?'selected':''}>${escapeHTML(label)}</option>`).join('')
+ function reflect(){
+  for(const b of stream){
+   const g=groupFor.get(b)
+   const el=row(b)
+   el.classList.toggle('saved',!!g)
+   box(b).disabled=!!g
+   if(g&&g.items[0]===b)el.dataset.group=types.get(g.type)
+   else delete el.dataset.group
+  }
  }
- function paint(){
-  const {start,topic,items}=passage,c=start.c,list=passages[c],journal=journals[c]
-  const parent=editorialParent(start),target=parent||start
-  const title=b=>(b.owner&&!b.num?'§ '+b.owner+' · ':'')+b.text.slice(0,60)
-  const runs=list.filter(x=>x.topic===topic)
-  const latest=journal.stack.at(-1)
-  const selection=selected.slice()
-  const children=start.num&&items.length>1?items.slice(1):items
-  const showParent=parent&&!items.includes(parent)||preview&&start.num&&!selection.includes(start)
-  function choice(b){
-   const group=edits.get(b)
-   const badge=group&&group.items[0]===b?`<button class="link pick" data-index="${items.indexOf(b)}">Edit ${types.get(group.type).toLowerCase()} · ${group.items.length}</button>`:''
-   return badge+`<label><input type="checkbox" ${selection.includes(b)?'checked':''}><span>${escapeHTML(b.text)}</span></label>`
+ function choose(b,on){
+  if(on&&groupFor.has(b))return
+  if(on)selected.add(b);else selected.delete(b)
+  box(b).checked=on
+ }
+ function clear(){
+  for(const b of selected)choose(b,false)
+  last=null;current=null
+ }
+ function showSaved(g){
+  clear();current=g;jump(g.items[0]);inspect()
+ }
+ function undo(change){
+  if(!record(c,{time:Date.now(),undo:change.id}))return alert('History changed. Reload before editing.')
+  clear();reflect()
+  if(change.before)showSaved(change.before)
+  else inspect()
+ }
+ function inspect(){
+  const latest=[...groups].sort((a,b)=>b.id-a.id)[0]
+  const formats=[...types].map(([key,name])=>option(key,name,key===(current?.type||format))).join('')
+  const items=selectedItems()
+  const first=items[0]||anchor
+  const error=journal.invalid?'Saved history could not be verified. Editing disabled.':groupError(items,format)
+  $('#count').textContent=items.length?items.length+' selected':'Select adjacent blocks'
+  $('#clear').disabled=!items.length&&!current
+  const shortcuts=c==='g'&&!groupFor.has(example)&&!groupFor.has(streams.g[positions.get(example)+1])
+  inspector.innerHTML=`<div class="row between"><h2>${current?'Saved group':'Selection'}</h2><a class="link" id="inlibrary" href="${address(first)}">Library →</a></div>
+   <div class="muted">${escapeHTML(label(first))} · ${collections[c][2]}</div>
+   ${current?`<div class="checks" role="status">${types.get(current.type)} · ${current.items.length} blocks</div>
+   <a class="btn primary" href="${address(current.parent||first)}">Read grouped text →</a>
+   <label>Change structural type<select id="format">${formats}</select></label>
+   <p role="status" class="validation">Choose another type to preview a change.</p>
+   <button class="btn primary" id="group" disabled>Preview change</button>
+   <button class="btn" id="undo">${current.before?'Undo type change':'Undo grouping'}</button><button class="link" id="new">Start another group</button>`:
+   `<p class="hint">Select adjacent blocks or one heading, note or paragraph. Shift-click the last block to select a range.</p>
+   ${shortcuts&&!items.length&&first.owner==='4-2-1'?'<button class="btn" id="all">Select all 8 motions</button>':''}
+   <label>Display as<select id="format">${formats}</select></label>
+   <p class="muted">${isList(format)?'Keep printed labels and cite the parent provision.':'Keep each section and citation intact.'}</p>
+   <p role="status" class="validation">${error||'✓ Adjacent blocks in source order'}</p>
+   ${items.length>1&&error.startsWith('Fill')?'<button class="btn" id="fill">Select everything between</button>':''}
+   <button class="btn primary" id="group" ${error?'disabled':''}>Preview grouping</button>`}
+   <label>Saved groups · ${groups.size}<select id="saved" ${groups.size?'':'disabled'}><option value="">Choose a group</option>${[...groups].map((g,i)=>option(i,label(g.items[0])+' · '+text(g.items[0]).slice(0,46),g===current)).join('')}</select></label>
+   <h2>Editorial history</h2>
+   <small>${collections[c][1]} · ${edition[c]} · Separate from legislative history</small>
+   ${latest&&latest!==current?'<button id="lastEdit" class="btn">Undo last edit</button>':''}
+   <div class="events">${journal.log.slice().reverse().map(({event,change})=>{
+    const before=types.get(change.before?.type)||'Source blocks',after=types.get(change.type)
+    return `<button class="event" data-id="${change.id}"><b>${event.undo!==undefined?'Undo · '+after+' → '+before:(event.legacy?'Imported · ':'')+before+' → '+after}</b>
+    <small>${label(change.items[0])} · ${change.items[0].id} – ${change.items.at(-1).id}</small>
+    <small>${new Date(event.time).toLocaleString()}</small></button>`
+   }).join('')||'<small>No edits for this edition.</small>'}</div>
+   <small>${journal.temporary?'Storage unavailable. Changes last until reload.':'Saved only in this browser.'} No legal text is edited or published.</small>`
+  if($('#lastEdit'))$('#lastEdit').onclick=()=>undo(latest)
+  for(const button of inspector.querySelectorAll('.event'))button.onclick=()=>{
+   const b=journal.log[button.dataset.id].change.items[0]
+   if(groupFor.has(b))showSaved(groupFor.get(b))
+   else{clear();jump(b);inspect()}
   }
-  view.innerHTML=`<div class="editwrap">
-   <div class="row between"><h1>Structure editor</h1><span class="tag">Source text locked</span></div>
-   <p class="muted">Choose adjacent blocks within one passage. Printed labels, wording and citation boundaries stay fixed.</p>
-   <div class="editnav">
-    <label>Collection<select id="collection">${options(codes.map(k=>[k,collections[k][1]]),c)}</select></label>
-    <label>Topic<select id="topic">${options([...new Set(list.map(x=>x.topic))].map(t=>[t,t]),topic)}</select></label>
-    <label>Passage<select id="passage">${options(runs.map(x=>[x.start.id,title(x.start)]),start.id)}</select></label>
-   </div>
-   <div class="editgrid">
-    <section class="panel pad">
-     <div class="row between"><span class="eyebrow">${collections[c][2]} edition</span><a class="link" href="${address(target)}">View in Library →</a></div>
-     <h2>${start.owner?'§ '+start.owner:topic}</h2>
-     ${showParent?'<p class="lead">'+escapeHTML(target.text)+'</p>':''}
-     ${!preview&&children!==items?'<div class="leadchoice">'+choice(start)+'</div>':''}
-     ${preview?`<div class="listpreview" tabindex="-1"><div class="eyebrow">Preview · ${types.get(type)}</div>${groupHTML({items:selection,type},null,'',true)}</div>`:
-     items.length?`<div class="row between selectbar"><b id="count" role="status"></b><button class="link" id="all"></button></div>
-     <fieldset aria-label="Source blocks">${children.map(choice).join('')}</fieldset>`:'<p>No editable child blocks here. Choose another passage.</p>'}
-    </section>
-    <aside class="panel pad stack">
-     <h2>${preview?'Review structure':'Selection'}</h2>
-     <small>${parent?'Citation · § '+parent.num:'No unique parent · first block link retained'}</small>
-     ${preview?`<div class="checks" role="status"></div><button class="btn primary" id="apply">Apply structure</button><button class="btn" id="back">Back to selection</button>`:
-     `<label>Structural type<select id="type">${options([...types],type)}</select></label>
-      <small id="hint" role="status"></small><button class="btn primary" id="group">Preview structure</button>
-      <a class="btn primary" id="readGroup" href="${address(parent||selection[0]||start)}">Read in context →</a>`}
-     <hr>
-     <h2>Editorial history</h2>
-     <small>${collections[c][1]} · ${edition[c]} · ${journal.temporary?'Changes last until reload.':'Local to this browser.'} No legislative changes or publication.</small>
-     <div role="alert" id="warning">${journal.invalid?'Saved history could not be verified. Editing disabled.':''}</div>
-     ${latest&&!preview?`<button class="btn" id="undo">Undo last edit · ${types.get(latest.type)}</button>`:''}
-     <div class="events">${journal.log.slice().reverse().map(({event,change})=>{
-      const first=change.items[0],undo=event.undo!==undefined
-      const before=types.get(change.before?.type)||'Source blocks',after=types.get(change.type)
-      return `<button class="event" data-id="${change.id}"><b>${undo?'Undo · '+after+' → '+before:(event.legacy?'Imported · ':'')+before+' → '+after}</b>
-      <small>${first.owner?'§ '+first.owner+' · ':''}${first.id} – ${change.items.at(-1).id}</small>
-      <small>${new Date(event.time).toLocaleString()}</small></button>`
-     }).join('')||'<small>No edits for this edition.</small>'}</div>
-    </aside>
-   </div></div>`
-  $('#collection').onchange=e=>open(passages[e.target.value].find(x=>x.items.length>1)||passages[e.target.value][0])
-  $('#topic').onchange=e=>open(list.find(x=>x.topic===e.target.value))
-  $('#passage').onchange=e=>open(runs.find(x=>x.start.id===e.target.value))
-  for(const button of view.querySelectorAll('.event'))button.onclick=()=>{
-   const group=journal.log[button.dataset.id].change
-   open(passageOf.get(group.items[0]),group.items)
-  }
-  function conflict(){$('#warning').textContent='History changed or source mismatch. Reload before editing.'}
-  if($('#undo'))$('#undo').onclick=()=>{
-   if(!record(c,{time:Date.now(),undo:latest.id}))return conflict()
-   open(passageOf.get(latest.items[0]),latest.before?.items||[])
-  }
-  if(preview){
-   function verified(){
-    const wrapper=$('.listpreview .editorial')
-    return wrapper?.localName===type&&wrapper.children.length===selection.length&&
-     selection.every((b,i)=>wrapper.children[i].textContent===originalText.get(b))&&proposed(selection,type)
+  $('#saved').onchange=e=>{if(e.target.value!=='')showSaved([...groups][+e.target.value])}
+  if(current){
+   $('#undo').onclick=()=>undo(current)
+   $('#format').onchange=e=>{
+    const error=groupError(current.items,e.target.value,current)
+    $('.validation').textContent=error||'✓ Adjacent blocks in source order'
+    $('#group').disabled=!!error
    }
-   $('#apply').disabled=!verified()
-   $('.checks').textContent=verified()?'✓ Exact text and order verified':'Verification failed. Return to selection.'
-   $('#apply').onclick=()=>{
-    if(!verified()){$('.checks').textContent='Verification failed. Return to selection.';$('#apply').disabled=true;return}
-    if(!applyType(selection,type))return conflict()
-    open(passage,selection)
-    $('#readGroup').focus({preventScroll:true})
-   }
-   $('#back').onclick=()=>{preview=false;paint();$('#group').focus()}
+   $('#group').onclick=()=>{format=$('#format').value;preview(current.items)}
+   $('#new').onclick=()=>{clear();inspect()}
    return
   }
-  const boxes=[...view.querySelectorAll('input[type=checkbox]')]
-  function count(){
-   selected=items.filter((b,i)=>boxes[i].checked)
-   const group=currentGroup(selected),valid=validRange(selected,'ol')
-   if($('#count')){
-    $('#count').textContent=selected.length+' of '+items.length+' selected'
-    $('#all').textContent=selected.length?'Clear selection':'Select all '+children.length+(children!==items?' child blocks':'')
+  $('#format').onchange=e=>{format=e.target.value;inspect();$('#format').focus()}
+  if($('#all'))$('#all').onclick=()=>{
+   const motions=stream.slice(positions.get(example)+1,positions.get(example)+9)
+   if(motions.every((b,i)=>b.owner==='4-2-1'&&b.text.startsWith((i+1)+'. '))){
+    motions.forEach(b=>choose(b,true));format='ol';jump(example);inspect()
    }
-   $('#hint').textContent=!selected.length?'Select blocks to preview. Use Shift-click for a range.':
-    !valid?'Select adjacent blocks without gaps.':group===false?'Select one complete group or only ungrouped blocks.':
-    !validRange(selected,type)?'This type requires one block.':group?'Current type · '+types.get(group.type):'Preview before applying.'
-   $('#group').disabled=journal.invalid||!proposed(selected,type)
-   $('#readGroup').hidden=!group
-   if(group)$('#readGroup').href=address(parent&&parent===start?parent:selected[0])
   }
-  let anchor
-  boxes.forEach((box,i)=>box.onclick=e=>{
-   if(e.shiftKey&&anchor!==undefined)for(const el of boxes.slice(Math.min(anchor,i),Math.max(anchor,i)+1))el.checked=box.checked
-   anchor=i
-   count()
-  })
-  for(const button of view.querySelectorAll('.pick'))button.onclick=()=>open(passage,edits.get(items[button.dataset.index]).items)
-  if($('#all'))$('#all').onclick=()=>{boxes.forEach((box,i)=>box.checked=!selected.length&&children.includes(items[i]));anchor=undefined;count()}
-  $('#type').onchange=e=>{type=e.target.value;count()}
-  $('#group').onclick=()=>{preview=true;paint();$('.listpreview').focus();scrollTo(0,0)}
-  count()
+  if($('#fill'))$('#fill').onclick=()=>{
+   stream.slice(positions.get(first),positions.get(items.at(-1))+1).forEach(b=>choose(b,true))
+   inspect()
+  }
+  $('#group').onclick=()=>preview(items)
  }
- open(passage||passageOf.get(example)||passages.g[0])
+ function preview(items){
+  if(groupError(items,format,current))return
+  const list=isList(format),tag=format==='group'?'div':format,child=list?'li':'span'
+  const dialog=document.createElement('dialog')
+  dialog.className='groupdialog'
+  dialog.setAttribute('aria-label','Preview grouping')
+  dialog.innerHTML=`<div class="dialogtop"><small>${collections[c][1]} · ${items.length} blocks</small><h2>${types.get(format)+(list?' · § '+listParent(items).num:'')}</h2></div>
+   <div class="excerpt"><${tag} class="${list?'motions':format==='group'?'visualgroup':'editorial'}">${items.map(b=>`<${child} data-item>${escapeHTML(text(b))}</${child}>`).join('')}</${tag}></div>
+   <div class="dialogend stack"><div class="checks" role="status">✓ Exact text and order verified</div><div class="row between"><button class="btn" id="back">Back</button><button class="btn primary" id="apply">Apply structure</button></div></div>`
+  document.body.append(dialog)
+  dialog.onclose=()=>dialog.remove()
+  dialog.showModal()
+  function verify(){
+   const nodes=[...dialog.querySelector('.excerpt').firstElementChild.children]
+   const valid=!groupError(items,format,current)&&nodes.length===items.length&&nodes.every((el,i)=>el.textContent===text(items[i]))
+   if(!valid){dialog.querySelector('.checks').textContent='Verification failed. Review the selection.';$('#apply').disabled=true}
+   return valid
+  }
+  verify()
+  $('#back').onclick=()=>dialog.close()
+  $('#apply').onclick=()=>{
+   if(!verify())return
+   const g=applyType(items,format,current)
+   if(!g){dialog.querySelector('.checks').textContent='History changed. Reload before editing.';return}
+   dialog.close();reflect();showSaved(g)
+   $('#undo').focus({preventScroll:true})
+  }
+ }
+ pane.addEventListener('click',e=>{
+  const label=e.target.closest('.pick')
+  if(!label)return
+  const b=stream[+label.dataset.i]
+  if(groupFor.has(b)){e.preventDefault();showSaved(groupFor.get(b));return}
+  if(e.target.tagName!=='INPUT')return
+  current=null
+  const i=positions.get(b)
+  if(e.shiftKey&&last!==null){
+   stream.slice(Math.min(i,last),Math.max(i,last)+1).forEach(x=>choose(x,true))
+  }else choose(b,e.target.checked)
+  last=i;anchor=b
+  if(selected.size===1)format=listParent([b])&&/^\d+[.)] /.test(b.text)?'ol':'group'
+  if(isList(format)&&!listParent(selectedItems()))format='group'
+  inspect()
+ })
+ $('#clear').onclick=()=>{clear();inspect()}
+ $('#collection').onchange=e=>{location.hash=editURL(streams[e.target.value][0])}
+ $('#topic').onchange=e=>{jump(atTopic(+e.target.value));if(!selected.size){current=null;inspect()}}
+ $('#example').onclick=e=>{
+  if(c!=='g')return
+  e.preventDefault();clear();jump(example)
+  const g=groupFor.get(stream[positions.get(example)+1])
+  if(g)showSaved(g);else inspect()
+ }
+ reflect()
+ const saved=groupFor.get(anchor)||(anchor===example&&groupFor.get(stream[positions.get(example)+1]))
+ if(saved)showSaved(saved);else{jump(anchor);inspect()}
 }

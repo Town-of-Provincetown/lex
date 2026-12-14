@@ -1,44 +1,48 @@
-.editwrap{max-width:1100px;margin:0 auto}
-.editwrap .crumbs{margin:4px 0 24px}
-.editgrid{display:grid;grid-template-columns:minmax(0,1fr) 325px;align-items:start;gap:20px;margin-top:22px}
-.editgrid section h2{font-size:23px;letter-spacing:-.03em;margin:18px 0 6px}
-.editgrid .lead{font-size:16px;line-height:1.6}
-.editgrid>aside{position:sticky;top:calc(var(--header-height) + 18px)}
-.editgrid hr{margin:0}
-.selectbar{margin:24px 0 10px}
-.editgrid fieldset{padding:0;margin:0;border:1px solid var(--l);border-radius:8px;overflow:hidden}
-.editgrid :is(fieldset,.leadchoice) label{display:flex;gap:13px;align-items:center;font-size:15px;padding:11px 14px;cursor:pointer;font-weight:450}
-.editgrid label+label{border-top:1px solid var(--l)}
-.editgrid :is(fieldset,.leadchoice) label:has(:checked){background:var(--t);color:var(--b)}
-.editgrid :is(fieldset,.leadchoice) label:hover{background:#f4f7fe}
-.editgrid input{margin:0;width:17px;height:17px;accent-color:var(--b)}
-.editgrid button:disabled{background:var(--surface-subtle);color:var(--m);border-color:var(--l);cursor:default}
-.listpreview:focus{outline:2px solid var(--border-strong)}
-.listpreview{padding:18px;background:#f7f9fe;border-radius:8px;margin-top:20px}
+.editwrap{max-width:1170px;margin:0 auto}
+.tools{display:flex;gap:16px;align-items:end;margin:16px 0}
+.tools label{flex:1}
+.tools a{padding-bottom:9px}
+.editwrap select{display:block;width:100%;padding:8px 10px;margin-top:5px;font-weight:450}
+.editgrid{display:grid;grid-template-columns:minmax(0,1fr) 310px;align-items:start;gap:18px}
+.sourcepane{display:flex;flex-direction:column;height:max(460px,calc(100dvh - var(--header-height) - 190px))}
+.selbar{padding:12px 18px;border-bottom:1px solid var(--l)}
+.sourceblocks{overflow:auto;position:relative;scrollbar-width:thin;overflow-anchor:none}
+.sourceblocks h3{padding:13px 18px;background:var(--surface-subtle)}
+.pick{display:grid;grid-template-columns:18px 1fr;align-items:start;gap:10px;font-weight:420;line-height:1.6;font-size:15px;padding:12px 18px;border-bottom:1px solid var(--l);cursor:pointer;overflow-wrap:anywhere}
+.pick input{width:16px;height:16px;margin:4px 0 0;accent-color:var(--b)}
+.pick.chapter{font-weight:650;margin:0;border-top:0}
+.pick.here{box-shadow:inset 3px 0 var(--b)}
+.pick:hover{background:#f7f9fe}
+.pick:has(:checked){background:var(--t);color:var(--b)}
+.pick.saved{background:#f1faf5;box-shadow:inset 3px 0 var(--open-ink)}
+.pick[data-group]:before{content:attr(data-group);grid-column:1/-1;font-size:12px;font-weight:650;color:var(--open-ink)}
+.inspector{gap:13px;padding:19px}
+.inspector h2{font-size:17px}
+.editwrap button:disabled,.groupdialog button:disabled{background:var(--surface-subtle);color:var(--m);border-color:var(--l);cursor:default}
+.selbar button:disabled{background:transparent}
+.validation{font-size:13px}
 .motions{list-style:none;padding:0 0 0 18px;line-height:1.7;font-size:16px}
+.motions li,.motions .block{padding:4px 0;margin:0}
+.motions .reading{padding-left:10px}
+.visualgroup{border:1px solid #c9d7f5;border-left:4px solid #7592da;border-radius:7px;background:#f8faff;padding:10px 16px;margin:12px 0;overflow-wrap:anywhere}
+.visualgroup p{line-height:1.6;margin:8px 0}
 .checks{color:var(--open-ink);background:var(--open-bg);border-radius:6px;padding:13px;font-weight:550}
-@media(max-width:900px){.editgrid{grid-template-columns:1fr}.editgrid>aside{position:static}.editwrap .crumbs{margin-bottom:14px}}
-@media(max-width:680px){.wrap nav a{padding:7px 5px;font-size:11px}.wrap nav{gap:0}.wrap .brand{display:none}.wrap .row:has(.logo){gap:0}.editgrid .pad{padding:16px}.editwrap h1{font-size:23px}.editgrid section h2{font-size:20px}.editgrid :is(fieldset,.leadchoice) label{font-size:14px}.motions{padding-left:8px}}
-.editnav{display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:12px}
-.editnav label,.editgrid>aside label{display:grid;gap:6px;min-width:0;font-weight:600}
-.editwrap select{min-width:0;width:100%;padding:9px;font-weight:450;text-overflow:ellipsis}
-.editgrid>*, .editgrid fieldset{min-width:0;overflow-wrap:anywhere}
-.editgrid input{flex:none}
-.editgrid>aside{max-height:calc(100dvh - var(--header-height) - 32px);overflow:auto}
-.editgrid [hidden],#warning:empty{display:none}
-.editgrid .pick{padding:10px 14px;background:var(--t);width:100%;text-align:left}
-.events{max-height:220px;overflow:auto}
+.groupdialog .dialogend{display:grid;gap:12px}
+@media(max-width:780px){
+ .editgrid{display:block}.editgrid .sourcepane{height:46dvh;min-height:265px}
+ .editwrap h1{font-size:22px}.tools{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}
+ .tools a{font-size:12px;padding:2px 0}.editwrap select{padding:6px 4px;font-size:13px}
+ .inspector{margin-top:10px;gap:8px;padding:12px}.pick{font-size:14px;padding:10px 12px}
+ .selbar{padding:9px 12px}.inspector .hint{font-size:12px}.motions{padding-left:8px}
+}
+@media(max-width:680px){.wrap nav a{padding:7px 5px;font-size:11px}.wrap nav{gap:0}.wrap .brand{display:none}.wrap .row:has(.logo){gap:0}.editwrap .tag{font-size:10px}}
+.events{max-height:200px;overflow:auto}
 .event{display:grid;width:100%;gap:4px;text-align:left;background:white;padding:10px 0;border:0;border-top:1px solid var(--l);color:inherit}
 .event:hover{background:var(--t)}
-.editorial>.block{display:block;margin:0;padding:5px 30px 5px 10px}
-div.editorial,blockquote.editorial,aside.editorial{border-left:3px solid var(--border-strong);padding-left:10px;margin:12px 0}
+.editorial [data-item],.visualgroup [data-item]{display:block;margin:8px 0}
+blockquote.editorial,aside.editorial{border-left:3px solid var(--b);padding-left:16px;margin:12px 0}
+blockquote.editorial{font-style:italic}
 aside.editorial{background:var(--surface-subtle);color:var(--m)}
-h3.editorial .block{font-size:19px;font-weight:700}
-ul.editorial{list-style:disc}
-ul.editorial>li.block{display:list-item}
-@media(max-width:900px){.editnav{grid-template-columns:minmax(0,1fr)}.editgrid>aside{max-height:none}}
-.leadchoice{border:1px solid var(--l);border-radius:8px;overflow:hidden;margin-top:12px}
-.editnav{margin-top:16px}
-blockquote.editorial{font-style:italic;padding-left:20px;border-color:var(--b)}
-.editgrid .editorial>.block{padding-right:0}
-.editgrid fieldset,.leadchoice{scroll-margin-top:calc(var(--header-height) + 16px)}
+h3.editorial{font-size:19px;font-weight:700}
+ul.motions{list-style:disc}
+.inspector,.inspector label,.inspector select{min-width:0}
