@@ -87,7 +87,7 @@ const assert=require('node:assert/strict')
    assert.equal(await page.evaluate(()=>groupFor.size),0)
    // Start with storage disabled before the first navigation. A hash change
    // immediately followed by reload can leave a pending render in Chromium.
-   const offline=await page.context().newPage()
+   const offline=await browser.newPage({viewport:{width,height:900}})
    offline.on('pageerror',e=>errors.push(e.message))
    await offline.route('http://lex.local/**',r=>r.fulfill({path:__dirname+'/../'+(width===390?'Lex.html':'index.html')}))
    await offline.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw Error('disabled')}}))
