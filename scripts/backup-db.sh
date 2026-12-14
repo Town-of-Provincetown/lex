@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+if [ -d /usr/lib/postgresql/18/bin ]; then
+  export PATH="/usr/lib/postgresql/18/bin:$PATH"
+fi
+
 # Redacted PostgreSQL backup script for Lex.
 # Usage: backup-db.sh [database-url] [backup-dir]
 # Defaults: DATABASE_URL env var, BACKUP_DIR env var (default /data/backups).

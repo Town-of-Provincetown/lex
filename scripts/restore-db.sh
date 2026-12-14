@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+if [ -d /usr/lib/postgresql/18/bin ]; then
+  export PATH="/usr/lib/postgresql/18/bin:$PATH"
+fi
+
 # Redacted PostgreSQL restore script for Lex.
 # Usage: restore-db.sh <dump-file> [target-database-url]
 # Never prints target DATABASE_URL or credentials.

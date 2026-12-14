@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+if [ -d /usr/lib/postgresql/18/bin ]; then
+  export PATH="/usr/lib/postgresql/18/bin:$PATH"
+fi
+
 # Isolated backup & restore verification script for Lex.
 # Usage: verify-backup-restore.sh [dump-file] [target-server-database-url]
 # - If [dump-file] is omitted, dumps current $DATABASE_URL to a temporary directory.

@@ -58,6 +58,8 @@ jobs:
           sudo apt-get install -y --no-install-recommends poppler-utils tesseract-ocr postgresql-common
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
           sudo apt-get install -y --no-install-recommends postgresql-client-18
+          echo "/usr/lib/postgresql/18/bin" >> "$GITHUB_PATH"
+          /usr/lib/postgresql/18/bin/pg_dump --version
           python -m pip install --no-cache-dir PyMuPDF==1.26.6 Pillow==12.1.1
           npm ci
           npm install --no-save playwright@1.56.1
