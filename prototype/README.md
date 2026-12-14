@@ -25,3 +25,9 @@ node src/test-links.cjs
 - stream.js joins likely continuations, renders one continuous collection and indexes incoming citations. Counts represent matching source passages. Implicit dependencies are outside this index.
 
 The reader uses automated extraction. Review line joins, superscripts, tables, headings and reference targets before relying on them. Review shows a hypothetical change. Rule Lab calculates example outcomes locally.
+
+## Try Structure
+
+Choose **Structure** in the header. Select the eight motions individually or use **Select all 8**. Choose **Group as ordered list**, inspect the preview and choose **Apply structure**. Open **Read grouped provision** to see the parent citation. Return to **Structure** to undo.
+
+The test fixture is General By-Laws § 4-2-1 only. Browser storage can be unavailable for local files. If so the operation lasts until reload. To verify the flow run `node src/test-structure.cjs`. See [Decision 0001](../docs/decisions/0001-structure.md).

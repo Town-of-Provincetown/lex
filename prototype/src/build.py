@@ -10,8 +10,9 @@ def load(name):
 
 s=load('shell.html').replace('FONT_DATA',load('inter.woff2.b64'))
 s=s.replace('CATALOG_JS',load('catalog.js').replace('SKYLINE',load('harbor.svg')))
-s=s.replace('CATALOG_CSS',load('catalog.css'))
-s=s.replace('READER_JS','\n'.join(load(f) for f in ['provisions.js','stream.js']))
+s=s.replace('CATALOG_CSS',load('catalog.css')+'\n'+load('structure.css'))
+s=s.replace('READER_JS','\n'.join(load(f) for f in ['provisions.js','stream.js','structure.js']))
+s=s.replace('GENERAL_SOURCE_HASH',load('SHA256SUMS').split()[0])
 icons=json.loads(load('icons.json'))
 s=re.sub('@([a-z-]+)@',lambda m:icons[m[1]],s)
 s=s.replace('PAGES_JSON',load('pages.json'))

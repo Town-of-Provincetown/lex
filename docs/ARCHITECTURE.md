@@ -26,3 +26,9 @@ Keep publication, legal review and proof status independent. For example, a publ
 ## Technology choices to evaluate
 
 A TypeScript web application and PostgreSQL full-text search are candidates for the first prototype. Compare search quality against a small collection of real inquiries before adding a separate search service. Evaluate JSON exports and Akoma Ntoso interchange against actual tables and renumbered provisions. The pilot uses Lean 4.19.0 with Std. Record any toolchain upgrade with a fresh proof run.
+
+## Editorial structure
+
+[Decision 0001](decisions/0001-structure.md) separates the legal provision, its exact text and the way a reader groups its parts. For § 4-2-1 the parent owns the citation. Ordered item IDs support navigation and comparison. They do not create new provisions.
+
+The prototype derives a local display preference from a pinned edition, parent ID, source hash and ordered child IDs. Applying or undoing changes only the presentation. The production design should record an editorial revision with input text revision, actor, reason, old and new grouping, review status and timestamp. Reject stale inputs and preserve earlier views. Keep transcription corrections and legislative events separately attributable. Reassess references and verification dependencies when structure changes apparent scope.

@@ -109,7 +109,7 @@ label{display:block;font-weight:550}input[type=number]{margin-top:6px}.shells{di
 CATALOG_CSS
 </style>
 <header><div class="wrap row"><a href="#library" class="row"><span class="logo">PT</span><span><b class="brand">Lex</b><small>Town of Provincetown</small></span></a>
-<nav aria-label="Interface concepts"><a href="#library"><!-- @license lucide-static v0.468.0 - ISC --> @book-open@ Library</a><a href="#review"><!-- @license lucide-static v0.468.0 - ISC --> @git-compare@ Review</a><a href="#lab"><!-- @license lucide-static v0.468.0 - ISC --> @flask-conical@ Rule lab</a></nav><form id="find" class="row">@search@<input type="search" placeholder="Search text or section number" aria-label="Search all four collections"><button class="btn primary">Search</button></form></div></header>
+<nav aria-label="Interface concepts"><a href="#library"><!-- @license lucide-static v0.468.0 - ISC --> @book-open@ Library</a><a href="#structure">@list-tree@ Structure</a><a href="#review"><!-- @license lucide-static v0.468.0 - ISC --> @git-compare@ Review</a><a href="#lab"><!-- @license lucide-static v0.468.0 - ISC --> @flask-conical@ Rule lab</a></nav><form id="find" class="row">@search@<input type="search" placeholder="Search text or section number" aria-label="Search all four collections"><button class="btn primary">Search</button></form></div></header>
 <main id="view"></main>
 <footer class="row"><span>Lex · Provincetown, MA &nbsp; / &nbsp; Archived editions · Unreviewed extraction</span><a class="row link" href="https://github.com/Town-of-Provincetown/lex" target="_blank">Project documentation <!-- @license lucide-static v0.468.0 - ISC --> @arrow-up-right@</a></footer>
 <script>
@@ -143,9 +143,9 @@ let groups=split?[[10,1],[10,0]]:[[n,s]],ok=groups.every(([x,y])=>20*y<=x)
 box.innerHTML=groups.map(([x,y],i)=>`<div class="muted">Container ${i+1} · ${y} of ${x} undersized</div><div class="shells" aria-hidden="true">${Array.from({length:x},(_,j)=>`<span class="${j<y?'small':''}"><!-- @license lucide-static v0.468.0 - ISC --> @shell@</span>`).join('')}</div>`).join('')
 res.innerHTML=`<h2>${ok&&s?'The readings differ':'The readings agree'}</h2>${['Strict local reading','State tolerance reading'].map((t,i)=>{let pass=i?ok:s===0;return `<hr><div class="row between"><h3>${t}</h3><span class="tag ${pass?'green':'amber'}">${pass?'Pass':'Fail'}</span></div><p class="muted title">${i?'At most 5% undersized in each container.':'Every quahog must measure at least one inch.'}</p>`}).join('')}<div class="note">${split?'One small quahog in the first container is 10%. Pooling both containers would hide that failure.':s===1&&n===20?'One in twenty is exactly 5%. This is the smallest catch where the two readings can disagree.':s+' of '+n+' undersized. '+(ok?'This meets the state size test.':'This exceeds the state tolerance.')}</div>`}
 buttons.forEach((el,i)=>el.onclick=()=>{a.value=i?20:19;b.value=1;test(i===2)});a.oninput=b.oninput=()=>test();test()}
-function render(){let h=location.hash.slice(1),tab=['lab','review'].includes(h)?h:'library'
+function render(){let h=location.hash.slice(1),tab=['lab','review','structure'].includes(h)?h:'library'
 document.querySelectorAll('nav a').forEach(el=>{let on=el.hash==='#'+tab;el.classList.toggle('on',on);if(on)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current')})
-scrollTo(0,0);if(tab==='library')library(h);else ({review,lab})[tab]()}
+scrollTo(0,0);if(tab==='library')library(h);else ({review,lab,structure})[tab]()}
 READER_JS
 onhashchange=render;render()
 </script></html>
