@@ -9,6 +9,7 @@ const { createLogger } = require('../lib/logger');
 const { loadConfig } = require('../config');
 const { codes, collectionMeta } = require('./topics');
 const { loadAndExtract } = require('./extract-streams');
+const gitArchiveService = require('../services/git-archive-service');
 
 function arraysEqual(a, b) {
   if (a.length !== b.length) return false;
@@ -243,7 +244,7 @@ async function seedDatabase({
             const b = extracted.stream[idx];
             const tuple = extracted.rows[idx];
             placeholders.push(
-              `($${paramIdx++}, $${paramIdx++}, $${paramIdx++}, $${paramIdx++}, $${paramIdx++}, $${paramIdx++}, $${paramIdx++}, $${paramIdx++}, $${paramIdx++}, $${paramIdx++}::jsonb)`
+              `($${paramIdx++}, $${paramIdx++}, $${paramIdx++}, $${paramIdx++}, $${paramIdx++}, $${paramIdx++}, $${paramIdx++}, $${paramIdx++}, $${paramIdx++}, $${paramIdx++}, $${paramIdx++}::jsonb)`
             );
             values.push(
               sourceEditionId,
@@ -255,19 +256,27 @@ async function seedDatabase({
               b.n,
               idx,
               b.text,
+              sha256(b.text),
               JSON.stringify(tuple)
             );
           }
           const ins = await client.query(
             `INSERT INTO provisions (
                source_edition_id, collection_code, block_id, provision_num, owner_num,
-               kind, page_num, stream_index, text_content, original_tuple_json
+               kind, page_num, stream_index, text_content, text_sha256, original_tuple_json
              ) VALUES ${placeholders.join(', ')}
              ON CONFLICT (source_edition_id, block_id) DO NOTHING`,
             values
           );
           summary.provisionsInserted += ins.rowCount;
         }
+      } else {
+        await client.query(
+          `UPDATE provisions
+           SET text_sha256 = encode(digest(text_content, 'sha256'), 'hex')
+           WHERE source_edition_id = $1 AND text_sha256 IS NULL`,
+          [sourceEditionId]
+        );
       }
 
       for (const event of history) {
@@ -301,6 +310,14 @@ async function seedDatabase({
         summary.historyEventsInserted += insEv.rowCount;
       }
     }
+
+    const pubSummary = await gitArchiveService.reconcileDbFromArchive(client, {
+      rootDir,
+      collections,
+      manifests,
+    });
+    summary.publicEditionsReconciled = pubSummary.publicEditionsReconciled;
+    summary.publicProvisionVersionsInserted = pubSummary.publicProvisionVersionsInserted;
 
     const adminResult = await seedBootstrapAdmin(client, config, logger);
     summary.bootstrapAdminCreated = adminResult.created;

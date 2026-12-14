@@ -625,5 +625,10 @@
     "p55-b20"
   ],
   "fingerprint": "d54d9a595dc2567d29081bbb20de329f885e7c17845e6d6110998c5786c479ec",
-  "head": null
+  "head": null,
+  "redistributionStatus": "pending_review",
+  "activeEdition": "2022-05-09",
+  "editions": [
+    "2022-05-09"
+  ]
 }

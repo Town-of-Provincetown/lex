@@ -34,13 +34,14 @@ Select a saved group to change its structural type. Lists share a parent citatio
 
 ## Publish a reviewed change
 
-1. Apply changes to your private draft. Undo and redo are local. Save draft uses browser storage. A storage warning means changes last until reload.
-2. Choose **Review for publication**. Check the before and after types for each provision and enter a public note. Prepare and copy the reviewed batch. It contains IDs and structural changes only, plus the note and source identifiers.
-3. Choose **Open GitHub** and **Run workflow** on main. Paste the batch, confirm approval and run. This requires repository write access. Only submit changes intended for public release. The approving account becomes the attributed publisher.
-4. Check the [publication run](https://github.com/Town-of-Provincetown/lex/actions/workflows/editorial.yml). A commit alone does not confirm deployment. After verification, reload the reader in another browser and open **History**. To reverse a batch choose **Restore previous**, review the inverse and submit it with a new note.
-5. For stale changes, reload and compare the earlier draft. Re-select any conflicting ranges against the current version. Existing local preferences stay private unless explicitly submitted.
+1. Sign in to hosted Lex (`#account`), open a team workspace draft (`#drafts`), and apply changes in **Structure** (`#structure`). Undo, redo, and server revisions stay private to the workspace until submitted.
+2. Choose **Review for publication**. Check the per-provision before and after comparison, select the target team workspace, enter a public editorial note, and click **Submit for review** (`POST /api/submissions`).
+3. A workspace reviewer (distinct from the editor/submitter when `allowSelfApproval` is false) inspects the comparison in **Review & Publication** (`#publish`), optionally enters a private workspace return reason (`decision_note`) to return for changes, or approves the fixed revision digest.
+4. A separate workspace publisher confirms the public municipal audience banner (`Public municipal code — visible to all residents and anonymous visitors`) and triggers **Confirm & publish live** (`POST /api/publications`). Lex validates authority and base revision, writes `jurisdictions/provincetown/**` via the configured release adapter (`github_app`, `github_token`, or `local_git`), rebuilds the reader atomically, and verifies `/Lex.html` before marking the job `verified`.
+5. In the static offline reader (`file://`, `lex.local`, `*.github.io`), **Review for publication** offers local validation (`Validate change locally`) and notes that review submission and publication require signing in to hosted Lex. The legacy manual JSON batch dispatch workflow (`.github/workflows/editorial.yml`) is retired.
+6. To reverse a published revision, open **History** on an affected passage, choose **Propose reversal**, submit with a new public note, and complete workspace review, approval, and publication in `#publish`. For stale drafts, reload and reconcile against the current published version.
 
-Use a full Git checkout for commit links. For regression tests run `python src/build.py --baseline` before the five original suites and `node src/test-shared.cjs`. Then run `python src/build.py` and `node src/publish.cjs --verify` to validate the actual published edition. Never deploy baseline fixtures. See [Decision 0004](../docs/decisions/0004-repository-editorial-revisions.md).
+Use a full Git checkout for regression tests: run `python3 src/build.py --baseline` before the five original suites and `node src/test-shared.cjs`. Then run `python3 src/build.py` and `node src/publish.cjs --verify` (or `npm run test:reader` from the repo root) to validate the actual published edition. `build.py` also accepts `--out-dir` and `--jurisdiction-dir` for isolated server-side builds. Never deploy baseline fixtures. See [Decision 0004](../docs/decisions/0004-repository-editorial-revisions.md) and [Decision 0005](../docs/decisions/0005-publication-authority-and-archive.md).
 
 ## Public prototype
 

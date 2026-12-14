@@ -9,6 +9,7 @@ const { seedDatabase } = require('./seed/seed');
 const { createApp } = require('./app');
 const { attachCollabServer } = require('./realtime/collab-ws');
 const { startBackupScheduler } = require('../scripts/backup-scheduler');
+const publicationService = require('./services/publication-service');
 
 async function startServer() {
   const config = loadConfig();
@@ -23,6 +24,15 @@ async function startServer() {
     await runMigrations({ pool, logger });
     await seedDatabase({ pool, rootDir: config.rootDir, config, logger });
   }
+
+  await publicationService.recoverOrphanedJobs({ pool, logger });
+  await publicationService.ensureEffectiveEditionsActivated({
+    pool,
+    config,
+    logger,
+    skipRebuild: true,
+  });
+  await publicationService.syncPublicReaderOnBoot({ pool, config, logger });
 
   const app = createApp({ pool, config, logger });
   const server = http.createServer(app);

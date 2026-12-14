@@ -1,9 +1,11 @@
 // Read the same continuous stream, aliases and resolved links the reader uses.
 const {chromium}=require('playwright')
 const {createHash}=require('node:crypto')
+const fs=require('node:fs')
 const path=require('node:path')
+const executablePath=process.env.CHROMIUM_PATH||(fs.existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined)
 async function reader(file,callback){
- const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']})
+ const browser=await chromium.launch({...(executablePath?{executablePath}:{}),args:['--no-sandbox']})
  try{
   const page=await browser.newPage()
   const errors=[]

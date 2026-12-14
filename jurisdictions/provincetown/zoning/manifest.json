@@ -1853,5 +1853,10 @@
     "p138-b3"
   ],
   "fingerprint": "cf8f6a2f185a17fbd3f01a6c577cc309b1cb41a03b864c875c7721f8b235f356",
-  "head": null
+  "head": null,
+  "redistributionStatus": "pending_review",
+  "activeEdition": "2026-06-30",
+  "editions": [
+    "2026-06-30"
+  ]
 }

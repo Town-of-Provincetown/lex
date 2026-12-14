@@ -88,7 +88,10 @@ CREATED_DB="true"
 VERIFY_ROW="$(psql "$TARGET_DB_URL" -X -A -t -v ON_ERROR_STOP=1 <<'SQL'
 SELECT
   (SELECT COALESCE(MAX(version), 0) FROM schema_migrations),
+  (SELECT COUNT(DISTINCT collection_code) FROM source_editions),
   (SELECT COUNT(*) FROM source_editions),
+  (SELECT COUNT(DISTINCT collection_code) FROM public_editions WHERE edition_status = 'effective'),
+  (SELECT COUNT(*) FROM public_editions),
   (SELECT COUNT(*) FROM provisions),
   (SELECT COUNT(*) FROM documents),
   (SELECT COUNT(*) FROM document_revisions),
@@ -98,6 +101,9 @@ SELECT
   (SELECT COUNT(*) FROM amendment_revisions),
   (SELECT COUNT(*) FROM amendment_suggestions),
   (SELECT COUNT(*) FROM revision_approvals),
+  (SELECT COUNT(*) FROM structure_submissions),
+  (SELECT COUNT(*) FROM publication_jobs),
+  (SELECT COUNT(*) FROM enacted_amendments),
   (SELECT COUNT(*) FROM documents d LEFT JOIN document_revisions r ON d.current_revision_id = r.id WHERE d.current_revision_id IS NOT NULL AND r.id IS NULL),
   (SELECT COUNT(*) FROM document_revisions r LEFT JOIN documents d ON r.document_id = d.id WHERE d.id IS NULL),
   (SELECT COUNT(*) FROM workspace_memberships wm LEFT JOIN workspaces w ON wm.workspace_id = w.id LEFT JOIN users u ON wm.user_id = u.id WHERE w.id IS NULL OR u.id IS NULL),
@@ -105,21 +111,31 @@ SELECT
   (SELECT COUNT(*) FROM amendment_drafts ad LEFT JOIN baseline_editions be ON ad.baseline_edition_id = be.id LEFT JOIN amendment_revisions ar ON ad.current_revision_id = ar.id WHERE be.id IS NULL OR (ad.current_revision_id IS NOT NULL AND ar.id IS NULL)),
   (SELECT COUNT(*) FROM amendment_revisions ar LEFT JOIN amendment_drafts ad ON ar.draft_id = ad.id WHERE ad.id IS NULL),
   (SELECT COUNT(*) FROM amendment_suggestions s LEFT JOIN amendment_drafts ad ON s.draft_id = ad.id LEFT JOIN amendment_revisions ar ON s.anchored_revision_id = ar.id WHERE ad.id IS NULL OR ar.id IS NULL),
-  (SELECT COUNT(*) FROM revision_approvals ra LEFT JOIN amendment_drafts ad ON ra.draft_id = ad.id LEFT JOIN amendment_revisions ar ON ra.revision_id = ar.id WHERE ad.id IS NULL OR ar.id IS NULL);
+  (SELECT COUNT(*) FROM revision_approvals ra LEFT JOIN amendment_drafts ad ON ra.draft_id = ad.id LEFT JOIN amendment_revisions ar ON ra.revision_id = ar.id WHERE ad.id IS NULL OR ar.id IS NULL),
+  (SELECT COUNT(*) FROM structure_submissions ss LEFT JOIN workspaces w ON ss.workspace_id = w.id LEFT JOIN document_revisions dr ON ss.document_revision_id = dr.id LEFT JOIN source_editions se ON ss.source_edition_id = se.id LEFT JOIN documents d ON ss.document_id = d.id WHERE w.id IS NULL OR dr.id IS NULL OR se.id IS NULL OR (ss.document_id IS NOT NULL AND d.id IS NULL)),
+  (SELECT COUNT(*) FROM publication_jobs pj LEFT JOIN workspaces w ON pj.workspace_id = w.id LEFT JOIN source_editions se ON pj.source_edition_id = se.id LEFT JOIN structure_submissions ss ON pj.submission_id = ss.id LEFT JOIN enacted_amendments ea ON pj.enacted_amendment_id = ea.id WHERE w.id IS NULL OR se.id IS NULL OR (pj.submission_id IS NOT NULL AND ss.id IS NULL) OR (pj.enacted_amendment_id IS NOT NULL AND ea.id IS NULL)),
+  (SELECT COUNT(*) FROM public_editions pe LEFT JOIN source_editions se ON pe.source_edition_id = se.id LEFT JOIN public_editions p2 ON pe.parent_edition_id = p2.id WHERE (pe.source_edition_id IS NOT NULL AND se.id IS NULL) OR (pe.parent_edition_id IS NOT NULL AND p2.id IS NULL)),
+  (SELECT COUNT(*) FROM enacted_amendments ea LEFT JOIN workspaces w ON ea.workspace_id = w.id LEFT JOIN source_editions se ON ea.base_source_edition_id = se.id WHERE w.id IS NULL OR se.id IS NULL);
 SQL
 )"
 
-IFS='|' read -r MIG_VER EDITIONS_CNT PROVISIONS_CNT DOCS_CNT REVS_CNT MEMBERS_CNT \
+IFS='|' read -r MIG_VER SOURCE_COLLECTIONS EDITIONS_CNT PUBLIC_EFFECTIVE_COLLECTIONS PUBLIC_EDITIONS_CNT PROVISIONS_CNT DOCS_CNT REVS_CNT MEMBERS_CNT \
   BASELINES_CNT DRAFTS_CNT AMEND_REVS_CNT SUGGESTIONS_CNT APPROVALS_CNT \
+  SUBMISSIONS_CNT PUB_JOBS_CNT ENACTED_CNT \
   ORPHAN_DOCS ORPHAN_REVS ORPHAN_MEMBERS \
-  ORPHAN_BASELINES ORPHAN_DRAFTS ORPHAN_AMEND_REVS ORPHAN_SUGGESTIONS ORPHAN_APPROVALS <<<"$VERIFY_ROW"
+  ORPHAN_BASELINES ORPHAN_DRAFTS ORPHAN_AMEND_REVS ORPHAN_SUGGESTIONS ORPHAN_APPROVALS \
+  ORPHAN_SUBMISSIONS ORPHAN_PUB_JOBS ORPHAN_PUBLIC_EDITIONS ORPHAN_ENACTED <<<"$VERIFY_ROW"
 
-if [ "${MIG_VER:-0}" -lt 2 ]; then
-  printf '{"event":"backup_verify_failed","error":"Expected schema_migrations version >= 2, got %s"}\n' "${MIG_VER:-0}" >&2
+if [ "${MIG_VER:-0}" -lt 3 ]; then
+  printf '{"event":"backup_verify_failed","error":"Expected schema_migrations version >= 3, got %s"}\n' "${MIG_VER:-0}" >&2
   exit 1
 fi
-if [ "${EDITIONS_CNT:-0}" -ne 4 ]; then
-  printf '{"event":"backup_verify_failed","error":"Expected source_editions count = 4, got %s"}\n' "${EDITIONS_CNT:-0}" >&2
+if [ "${SOURCE_COLLECTIONS:-0}" -ne 4 ]; then
+  printf '{"event":"backup_verify_failed","error":"Expected source_editions distinct collections = 4, got %s"}\n' "${SOURCE_COLLECTIONS:-0}" >&2
+  exit 1
+fi
+if [ "${PUBLIC_EFFECTIVE_COLLECTIONS:-0}" -ne 4 ]; then
+  printf '{"event":"backup_verify_failed","error":"Expected effective public_editions distinct collections = 4, got %s"}\n' "${PUBLIC_EFFECTIVE_COLLECTIONS:-0}" >&2
   exit 1
 fi
 if [ "${PROVISIONS_CNT:-0}" -lt 4798 ]; then
@@ -128,14 +144,19 @@ if [ "${PROVISIONS_CNT:-0}" -lt 4798 ]; then
 fi
 if [ "${ORPHAN_DOCS:-0}" -ne 0 ] || [ "${ORPHAN_REVS:-0}" -ne 0 ] || [ "${ORPHAN_MEMBERS:-0}" -ne 0 ] || \
    [ "${ORPHAN_BASELINES:-0}" -ne 0 ] || [ "${ORPHAN_DRAFTS:-0}" -ne 0 ] || [ "${ORPHAN_AMEND_REVS:-0}" -ne 0 ] || \
-   [ "${ORPHAN_SUGGESTIONS:-0}" -ne 0 ] || [ "${ORPHAN_APPROVALS:-0}" -ne 0 ]; then
-  printf '{"event":"backup_verify_failed","error":"Integrity check failed (orphanDocs=%s, orphanRevs=%s, orphanMembers=%s, orphanBaselines=%s, orphanDrafts=%s, orphanAmendRevs=%s, orphanSuggestions=%s, orphanApprovals=%s)"}\n' \
+   [ "${ORPHAN_SUGGESTIONS:-0}" -ne 0 ] || [ "${ORPHAN_APPROVALS:-0}" -ne 0 ] || \
+   [ "${ORPHAN_SUBMISSIONS:-0}" -ne 0 ] || [ "${ORPHAN_PUB_JOBS:-0}" -ne 0 ] || \
+   [ "${ORPHAN_PUBLIC_EDITIONS:-0}" -ne 0 ] || [ "${ORPHAN_ENACTED:-0}" -ne 0 ]; then
+  printf '{"event":"backup_verify_failed","error":"Integrity check failed (orphanDocs=%s, orphanRevs=%s, orphanMembers=%s, orphanBaselines=%s, orphanDrafts=%s, orphanAmendRevs=%s, orphanSuggestions=%s, orphanApprovals=%s, orphanSubmissions=%s, orphanPubJobs=%s, orphanPublicEditions=%s, orphanEnacted=%s)"}\n' \
     "${ORPHAN_DOCS:-0}" "${ORPHAN_REVS:-0}" "${ORPHAN_MEMBERS:-0}" \
     "${ORPHAN_BASELINES:-0}" "${ORPHAN_DRAFTS:-0}" "${ORPHAN_AMEND_REVS:-0}" \
-    "${ORPHAN_SUGGESTIONS:-0}" "${ORPHAN_APPROVALS:-0}" >&2
+    "${ORPHAN_SUGGESTIONS:-0}" "${ORPHAN_APPROVALS:-0}" \
+    "${ORPHAN_SUBMISSIONS:-0}" "${ORPHAN_PUB_JOBS:-0}" \
+    "${ORPHAN_PUBLIC_EDITIONS:-0}" "${ORPHAN_ENACTED:-0}" >&2
   exit 1
 fi
 
-printf '{"event":"backup_verify_passed","tempDb":"%s","migrationVersion":%s,"sourceEditions":%s,"provisions":%s,"documents":%s,"documentRevisions":%s,"workspaceMemberships":%s,"baselineEditions":%s,"amendmentDrafts":%s,"amendmentRevisions":%s,"amendmentSuggestions":%s,"revisionApprovals":%s}\n' \
-  "$TEMP_DB" "$MIG_VER" "$EDITIONS_CNT" "$PROVISIONS_CNT" "$DOCS_CNT" "$REVS_CNT" "$MEMBERS_CNT" \
-  "$BASELINES_CNT" "$DRAFTS_CNT" "$AMEND_REVS_CNT" "$SUGGESTIONS_CNT" "$APPROVALS_CNT"
+printf '{"event":"backup_verify_passed","tempDb":"%s","migrationVersion":%s,"sourceCollections":%s,"sourceEditions":%s,"publicEffectiveCollections":%s,"publicEditions":%s,"provisions":%s,"documents":%s,"documentRevisions":%s,"workspaceMemberships":%s,"baselineEditions":%s,"amendmentDrafts":%s,"amendmentRevisions":%s,"amendmentSuggestions":%s,"revisionApprovals":%s,"structureSubmissions":%s,"publicationJobs":%s,"enactedAmendments":%s}\n' \
+  "$TEMP_DB" "$MIG_VER" "$SOURCE_COLLECTIONS" "$EDITIONS_CNT" "$PUBLIC_EFFECTIVE_COLLECTIONS" "$PUBLIC_EDITIONS_CNT" "$PROVISIONS_CNT" "$DOCS_CNT" "$REVS_CNT" "$MEMBERS_CNT" \
+  "$BASELINES_CNT" "$DRAFTS_CNT" "$AMEND_REVS_CNT" "$SUGGESTIONS_CNT" "$APPROVALS_CNT" \
+  "$SUBMISSIONS_CNT" "$PUB_JOBS_CNT" "$ENACTED_CNT"

@@ -17,7 +17,14 @@ const slug=t=>t.toLowerCase().replace(/[^a-z0-9]+/g,'-')
 const href=(c,n)=>'#read/'+c+'/'+slug(titleAt(c,n))
 function outline(c){
  const [icon,name,date,count]=collections[c]
- return `<section class="book"><a class="booktop row" href="${href(c,1)}"><span class="ico">${icon}</span><span><h2>${name}</h2><small>${date}</small></span></a>${topics[c].map(([p,title])=>`<a class="topic row between" href="${href(c,p)}"><span>${title}</span></a>`).join('')}</section>`
+ const eds=typeof getCollectionEditions==='function'?getCollectionEditions(c):[]
+ const extraEds=eds.filter(e=>e.editionDate!==edition[c]||e.status!=='effective')
+ const edLinks=extraEds.length?`<div class="catalog-editions">${extraEds.map(e=>{
+  const firstId=(editionStreams[c]?.[e.editionDate]?.[0]?.id)||streams[c]?.[0]?.id||'p1-b1'
+  const label=e.status==='adopted_pending_effective'?`Adopted (effective ${e.effectiveDate||e.editionDate})`:(e.status==='superseded'?`Archived ${e.editionDate}`:`Effective ${e.editionDate}`)
+  return `<a class="topic row between" href="#code/${escapeHTML(e.editionDate)}/${c}/${escapeHTML(firstId)}"><span>${escapeHTML(label)}</span></a>`
+ }).join('')}</div>`:''
+ return `<section class="book"><a class="booktop row" href="${href(c,1)}"><span class="ico">${icon}</span><span><h2>${name}</h2><small>${date}</small></span></a>${edLinks}${topics[c].map(([p,title])=>`<a class="topic row between" href="${href(c,p)}"><span>${title}</span></a>`).join('')}</section>`
 }
 function home(){
  view.innerHTML=`<section class="hero">SKYLINE<div class="intro"><h1>Municipal code library</h1><p>Provincetown, Massachusetts &nbsp; · &nbsp; 4 collections</p></div></section>
@@ -71,10 +78,13 @@ function search(q,filter=''){
   if(b){input.value=q;return read(k,b.n,q,codes.includes(scope)?scope:'',b)}
  }
  if(hash.startsWith('code/')){
-  const [,date,k,id]=hash.split('/')
-  const b=blocks.get(k+'/'+id)
+  const [,date,k,...rest]=hash.split('/')
+  const id=rest.join('/')
   input.value=''
-  if(b&&date===edition[k])return read(k,b.n,'','',b)
+  const resolved=typeof resolveEditionBlock==='function'?resolveEditionBlock(k,date,id):null
+  if(resolved)return read(k,resolved.block.n,'','',resolved.block,date,resolved.redirectedFrom)
+  const b=blocks.get(k+'/'+id)
+  if(b&&date===edition[k])return read(k,b.n,'','',b,date,null)
   view.innerHTML='<p>That block is unavailable in this edition. <a class="link" href="#catalog">Browse the index</a></p>';return
  }
  if(hash==='catalog'){input.value='';return home()}

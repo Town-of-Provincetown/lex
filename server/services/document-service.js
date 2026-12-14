@@ -277,7 +277,7 @@ async function createDocument({
   return withTransaction(pool, async (client) => {
     if (scopeType === 'workspace') {
       const membership = await workspaceService.getMembership(workspaceId, user.id, { client });
-      if (!membership || !workspaceService.hasCapability(membership, 'structural_editing')) {
+      if (!membership || !workspaceService.hasCapability(membership, 'structural_editing', collectionCode)) {
         throw httpError(403, 'Access denied');
       }
     }
@@ -448,6 +448,29 @@ async function getDocument({
   };
 }
 
+async function invalidateActiveSubmissionsForDocument(client, documentId) {
+  // Deadlock-free lock order: caller already holds documents FOR UPDATE -> now lock structure_submissions FOR UPDATE.
+  const activeRes = await client.query(
+    `SELECT id FROM structure_submissions
+     WHERE document_id = $1 AND status IN ('pending_review', 'approved')
+     ORDER BY id ASC
+     FOR UPDATE`,
+    [documentId]
+  );
+  if (activeRes.rowCount > 0) {
+    const ids = activeRes.rows.map((r) => r.id);
+    await client.query(
+      `UPDATE structure_submissions
+       SET status = 'invalidated',
+           invalidation_reason = 'draft_changed',
+           updated_at = now()
+       WHERE id = ANY($1::uuid[])`,
+      [ids]
+    );
+  }
+  return activeRes.rowCount;
+}
+
 async function commitRevision({
   pool,
   workspaceService = defaultWorkspaceService,
@@ -589,6 +612,8 @@ async function commitRevision({
        WHERE id = $1`,
       [documentId, newRev.id, nextRevisionNumber]
     );
+
+    await invalidateActiveSubmissionsForDocument(client, documentId);
 
     await client.query(
       `INSERT INTO editorial_events (
@@ -781,6 +806,8 @@ async function restoreRevision({
        WHERE id = $1`,
       [documentId, newRev.id, nextRevisionNumber]
     );
+
+    await invalidateActiveSubmissionsForDocument(client, documentId);
 
     await client.query(
       `INSERT INTO editorial_events (

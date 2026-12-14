@@ -2,7 +2,138 @@
 const blocks=new Map(),sections=new Map(),pageBlocks={},ambiguous=new Set()
 const edition={g:'2026-10-05',p:'2026-11-09',z:'2026-06-30',h:'2022-05-09'}
 const token=b=>b.c+'/'+b.id
-const address=b=>'#code/'+edition[b.c]+'/'+token(b)
+const address=b=>'#code/'+(b.editionDate||edition[b.c])+'/'+token(b)
+const editionStreams={},editionBlocks={},editionSections={}
+let editionsInitialized=false,publicHistoryCache=null
+
+function buildEditionEntry(c,edDate,ed){
+ if(!ed||!Array.isArray(ed.provisions)){
+  const bMap=new Map(),sMap=new Map()
+  for(const b of (streams[c]||[])){
+   bMap.set(b.id,b)
+   if(b.num){bMap.set(b.num,b);sMap.set(b.num,b)}
+  }
+  editionStreams[c][edDate]=streams[c]||[]
+  editionBlocks[c][edDate]=bMap
+  editionSections[c][edDate]=sMap
+  return
+ }
+ const edStream=[],bMap=new Map(),sMap=new Map()
+ let current=null
+ ed.provisions.forEach((p,idx)=>{
+  const id=String(p.blockId||('p1-b'+(idx+1)))
+  const pageNum=Number(p.pageNum)||1
+  const text=String(p.text||'')
+  const num=p.provisionNum!==undefined?(p.provisionNum||''):(provision(c,pageNum,text)||'')
+  const kind=p.kind!==undefined?(p.kind||''):(/^(?:CHAPTER |APPENDIX |ARTICLE |Article \d|Chapter \d|\d+\. [A-Z]{3})/.test(text)?'chapter':(/^\d+ (?:Revised|Amended|Approved|Added|Adopted|Deleted|Changed|Inserted)\b/i.test(text)?'note':''))
+  if(kind==='chapter'||kind==='boundary')current=null
+  const b={c,n:pageNum,id,num,text,kind,parts:[],owner:p.ownerNum||'',editionDate:edDate}
+  if(num){
+   current=b
+   sMap.set(id,b);sMap.set(num,b)
+   bMap.set(num,b)
+  }
+  if(b.owner&&sMap.has(b.owner)&&kind!=='note'){
+   sMap.get(b.owner).parts.push(b)
+  }else if(!b.owner&&current&&kind!=='note'){
+   current.parts.push(b);b.owner=current.num
+  }
+  edStream.push(b)
+  bMap.set(id,b)
+ })
+ editionStreams[c][edDate]=edStream
+ editionBlocks[c][edDate]=bMap
+ editionSections[c][edDate]=sMap
+}
+
+function ensureEditionsBuilt(){
+ if(editionsInitialized||typeof shared==='undefined')return
+ editionsInitialized=true
+ for(const c of codes){
+  editionStreams[c]={}
+  editionBlocks[c]={}
+  editionSections[c]={}
+  const eds=shared[c]?.editions||{}
+  if(!Object.keys(eds).length){
+   buildEditionEntry(c,edition[c],{editionDate:edition[c],status:'effective',provisions:null})
+  }else{
+   for(const [edDate,ed] of Object.entries(eds))buildEditionEntry(c,edDate,ed)
+  }
+ }
+}
+
+function getCollectionEditions(c){
+ ensureEditionsBuilt()
+ const map=new Map()
+ const eds=typeof shared!=='undefined'?(shared[c]?.editions||{}):{}
+ for(const [date,ed] of Object.entries(eds)){
+  map.set(date,{...ed,editionDate:ed.editionDate||date})
+ }
+ if(!map.has(edition[c])){
+  map.set(edition[c],{editionDate:edition[c],status:'effective',approvalDate:null,effectiveDate:null,enactingAuthority:null,renumberAliases:{},priorLinks:{},provisions:null})
+ }
+ if(publicHistoryCache&&Array.isArray(publicHistoryCache.editions)){
+  for(const srvEd of publicHistoryCache.editions){
+   if(srvEd.collectionCode!==c||!srvEd.editionDate)continue
+   const prev=map.get(srvEd.editionDate)||{editionDate:srvEd.editionDate,renumberAliases:{},priorLinks:{},provisions:null}
+   map.set(srvEd.editionDate,{
+    ...prev,
+    status:srvEd.editionStatus||srvEd.status||prev.status,
+    approvalDate:srvEd.approvalDate??prev.approvalDate??null,
+    effectiveDate:srvEd.effectiveDate??prev.effectiveDate??null,
+    enactingAuthority:srvEd.enactingAuthority??prev.enactingAuthority??null,
+   })
+  }
+ }
+ return [...map.values()].sort((a,b)=>String(b.editionDate).localeCompare(String(a.editionDate)))
+}
+
+function getEditionInfo(c,date){
+ const list=getCollectionEditions(c)
+ return list.find(e=>e.editionDate===date)||null
+}
+
+function activeEditionDate(c){
+ const list=getCollectionEditions(c)
+ const eff=list.find(e=>e.status==='effective')
+ if(eff)return eff.editionDate
+ return (typeof shared!=='undefined'&&shared[c]?.activeEdition)||edition[c]
+}
+
+function adoptedPendingEditions(c){
+ return getCollectionEditions(c).filter(e=>e.status==='adopted_pending_effective')
+}
+
+function resolveEditionBlock(c,date,rawId){
+ ensureEditionsBuilt()
+ if(!codes.includes(c)||!date||!rawId)return null
+ const ed=getEditionInfo(c,date)
+ if(!ed)return null
+ const bMap=editionBlocks[c]?.[date]
+ const sMap=editionSections[c]?.[date]
+ const direct=bMap?.get(rawId)||sMap?.get(rawId)||(ed.provisions===null?blocks.get(c+'/'+rawId):null)
+ if(direct)return {block:direct,editionDate:date,redirectedFrom:null}
+
+ const renTarget=ed.renumberAliases?.[rawId]||ed.renumberAliases?.[c+'/'+rawId]
+ if(renTarget){
+  const clean=String(renTarget).includes('/')?String(renTarget).split('/').slice(1).join('/'):String(renTarget)
+  const hit=bMap?.get(clean)||sMap?.get(clean)||(ed.provisions===null?blocks.get(c+'/'+clean):null)
+  if(hit)return {block:hit,editionDate:date,redirectedFrom:rawId}
+ }
+
+ const aliasTarget=ed.aliases?.[c+'/'+rawId]||ed.aliases?.[rawId]||(typeof shared!=='undefined'?(shared[c]?.aliases?.[c+'/'+rawId]||shared[c]?.aliases?.[rawId]):null)
+ if(aliasTarget){
+  const clean=String(aliasTarget).includes('/')?String(aliasTarget).split('/').slice(1).join('/'):String(aliasTarget)
+  const hit=bMap?.get(clean)||sMap?.get(clean)||(ed.provisions===null?blocks.get(c+'/'+clean):null)
+  if(hit)return {block:hit,editionDate:date,redirectedFrom:rawId}
+ }
+
+ if(ed.provisions===null){
+  const baseAlias=aliases.get(c+'/'+rawId)
+  if(baseAlias)return {block:baseAlias,editionDate:date,redirectedFrom:rawId}
+ }
+ return null
+}
 function provision(c,n,s){
  if(c==='g'&&n>=8&&n<99)return s.match(/^(\d{1,2}(?:-\d{1,3})+)(?:\.|\s|$)/)?.[1]
  if(c==='p'&&n>=4)return s.match(/^([A-F\d]{1,2}-\d+-\d+[A-Z]?)\.?\s+[A-Z]/)?.[1]

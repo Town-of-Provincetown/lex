@@ -84,8 +84,24 @@ test('smoke HTTP routes: healthz, readyz, static assets, traversal rejection, AP
       assert.deepEqual(await ready.json(), {
         ok: true,
         status: 'ready',
-        migrationVersion: 2,
+        migrationVersion: 3,
         sourceEditions: 4,
+        collectionsSeeded: 4,
+      });
+
+      // Adding a 5th source_edition (new enacted edition for collection 'g') keeps /readyz healthy
+      await pool.query(
+        `INSERT INTO source_editions (id, collection_code, folder, title, edition_date, pdf_filename, pdf_sha256, fingerprint)
+         VALUES ('g:2026-12-01', 'g', 'general-bylaws', 'General By-Laws', '2026-12-01', 'g2.pdf', 'sha-g2', 'fp-g2')`
+      );
+      const readyMulti = await fetch(`${srv.baseUrl}/readyz`);
+      assert.equal(readyMulti.status, 200);
+      assert.deepEqual(await readyMulti.json(), {
+        ok: true,
+        status: 'ready',
+        migrationVersion: 3,
+        sourceEditions: 5,
+        collectionsSeeded: 4,
       });
 
       // 3. Static HTML routes

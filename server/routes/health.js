@@ -44,9 +44,12 @@ function createHealthRouter({ pool, config, logger }) {
         });
       }
 
-      const editions = await pool.query('SELECT count(*)::int AS cnt FROM source_editions');
-      const editionCount = editions.rows[0]?.cnt ?? 0;
-      if (editionCount !== 4) {
+      const editions = await pool.query(
+        'SELECT COUNT(DISTINCT collection_code)::int AS collections, COUNT(*)::int AS editions FROM source_editions'
+      );
+      const collectionCount = editions.rows[0]?.collections ?? 0;
+      const editionCount = editions.rows[0]?.editions ?? 0;
+      if (collectionCount !== 4) {
         return res.status(503).json({
           ok: false,
           status: 'not_ready',
@@ -59,6 +62,7 @@ function createHealthRouter({ pool, config, logger }) {
         status: 'ready',
         migrationVersion: migration.appliedLatest,
         sourceEditions: editionCount,
+        collectionsSeeded: collectionCount,
       });
     } catch (err) {
       if (logger) {

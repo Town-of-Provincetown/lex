@@ -32,7 +32,47 @@ function loadConfig(env = process.env) {
     throw new Error(`Invalid LEX_MAILER_MODE: ${mailerMode}`);
   }
 
+  const publishRequestedMode = (env.LEX_PUBLISH_MODE || 'auto').trim();
+  if (!['auto', 'github_app', 'github_token', 'local_git', 'disabled'].includes(publishRequestedMode)) {
+    throw new Error(`Invalid LEX_PUBLISH_MODE: ${publishRequestedMode}`);
+  }
+
+  const githubRepo = (env.GITHUB_REPO || '').trim();
+  const githubBranch = (env.GITHUB_BRANCH || 'main').trim() || 'main';
+  const githubAppId = (env.GITHUB_APP_ID || '').trim();
+  const githubAppPrivateKey = (env.GITHUB_APP_PRIVATE_KEY || '').trim();
+  const githubInstallationId = (env.GITHUB_INSTALLATION_ID || '').trim();
+  const githubToken = (env.LEX_GITHUB_TOKEN || env.GITHUB_TOKEN || '').trim();
+  const githubApiUrl = (env.GITHUB_API_URL || 'https://api.github.com').trim().replace(/\/+$/, '');
+  const localGitDir = (env.LEX_PUBLISH_GIT_DIR || '').trim();
+  const publicVerifyUrl = (env.LEX_PUBLIC_VERIFY_URL || '').trim().replace(/\/+$/, '');
+
+  const hasGithubAppCreds = Boolean(
+    githubAppId && githubAppPrivateKey && githubInstallationId && githubRepo
+  );
+  const hasGithubTokenCreds = Boolean(githubToken && githubRepo);
+  const hasLocalGitCreds = Boolean(localGitDir);
+
+  let publishMode = publishRequestedMode;
+  if (publishRequestedMode === 'auto') {
+    if (hasGithubAppCreds) publishMode = 'github_app';
+    else if (hasGithubTokenCreds) publishMode = 'github_token';
+    else if (hasLocalGitCreds) publishMode = 'local_git';
+    else publishMode = 'disabled';
+  }
+
+  const publishConfigured =
+    (publishMode === 'github_app' && hasGithubAppCreds) ||
+    (publishMode === 'github_token' && hasGithubTokenCreds) ||
+    (publishMode === 'local_git' && hasLocalGitCreds);
+
   const rootDir = path.resolve(__dirname, '..');
+  const prototypeDir = env.LEX_PROTOTYPE_DIR
+    ? path.resolve(env.LEX_PROTOTYPE_DIR)
+    : path.join(rootDir, 'prototype');
+  const prototypeOutDir = env.LEX_PROTOTYPE_OUT_DIR
+    ? path.resolve(env.LEX_PROTOTYPE_OUT_DIR)
+    : prototypeDir;
 
   return Object.freeze({
     nodeEnv,
@@ -64,8 +104,26 @@ function loadConfig(env = process.env) {
     recoveryOutboxFile: env.LEX_RECOVERY_OUTBOX_FILE || '',
     backupDir: env.BACKUP_DIR || '/data/backups',
     autoMigrate: env.LEX_AUTO_MIGRATE !== '0',
+    publishMode,
+    publish: Object.freeze({
+      mode: publishMode,
+      requestedMode: publishRequestedMode,
+      configured: publishConfigured,
+      githubRepo,
+      githubBranch,
+      githubAppId,
+      githubAppPrivateKey,
+      githubInstallationId,
+      githubToken,
+      githubApiUrl,
+      localGitDir,
+      publicVerifyUrl,
+      effectiveDateOverride: isTest ? (env.LEX_EFFECTIVE_DATE_OVERRIDE || '').trim() : '',
+      pythonBin: (env.LEX_PYTHON_BIN || '').trim(),
+    }),
     rootDir,
-    prototypeDir: path.join(rootDir, 'prototype'),
+    prototypeDir,
+    prototypeOutDir,
     jurisdictionsDir: path.join(rootDir, 'jurisdictions', 'provincetown'),
   });
 }

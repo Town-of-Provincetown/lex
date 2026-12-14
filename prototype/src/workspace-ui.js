@@ -1,5 +1,6 @@
 // Workspace switching, invitations, RBAC management, audit log, and platform user admin (#4).
-const ALL_CAPS=['structural_editing','amendment_drafting','review','approval','public_release','admin']
+const ALL_CAPS=['structural_editing','amendment_drafting','submit','review','approval','certify_amendment','public_release','publish_amendment','admin']
+const COL_CAPS=['structural_editing','amendment_drafting','submit','review','approval','certify_amendment','public_release','publish_amendment']
 const ALL_ROLES=['owner','editor','reviewer','reader']
 
 async function renderWorkspaceSection(container){
@@ -84,7 +85,7 @@ async function renderWorkspaceDetail(detailBox,ws){
    <div class="row"><a class="btn" href="#drafts">View workspace drafts</a></div>
   </div>
   <div id="ws-members-wrap" class="stack"><p class="muted">Loading members…</p></div>
-  ${isTeam&&isAdmin?`<div id="ws-invite-wrap" class="stack"></div><div id="ws-audit-wrap" class="stack"></div>`:''}
+  ${isTeam&&isAdmin?`<div id="ws-policy-wrap" class="stack"></div><div id="ws-invite-wrap" class="stack"></div><div id="ws-audit-wrap" class="stack"></div>`:''}
  </section>`
 
  let members=[]
@@ -118,7 +119,21 @@ async function renderWorkspaceDetail(detailBox,ws){
    </div>
    ${isTeam&&isAdmin?`<div class="ws-caps-box panel pad stack" id="caps-${escapeHTML(m.userId)}" hidden style="background:var(--surface-subtle)">
     <small>Capability overrides for ${escapeHTML(m.displayName)} (checked = enabled)</small>
-    <div class="row" style="flex-wrap:wrap;gap:12px">${ALL_CAPS.map(cap=>`<label class="row" style="gap:6px"><input type="checkbox" value="${cap}" ${m.effectiveCapabilities?.[cap]?'checked':''}><span>${cap}</span></label>`).join('')}</div>
+    <div class="row" style="flex-wrap:wrap;gap:12px">${ALL_CAPS.map(cap=>`<label class="row" style="gap:6px"><input type="checkbox" class="ws-top-cap" value="${cap}" ${m.effectiveCapabilities?.[cap]?'checked':''}><span>${cap}</span></label>`).join('')}</div>
+    <details><summary>Per-collection capability overrides (g, p, h, z)</summary>
+     <div class="ws-policy-grid stack" style="margin-top:10px">${codes.map(col=>{
+      const colOverrides=m.capabilities?.collections?.[col]||{}
+      return `<div class="diff"><b>${escapeHTML(collections[col][1])} (${col})</b>
+       <div class="ws-col-caps-grid">${COL_CAPS.map(cap=>{
+        const cur=Object.prototype.hasOwnProperty.call(colOverrides,cap)?String(Boolean(colOverrides[cap])):''
+        return `<label>${cap}<select class="bm-select ws-col-cap" data-col="${col}" data-cap="${cap}">
+         <option value="" ${cur===''?'selected':''}>Inherit</option>
+         <option value="true" ${cur==='true'?'selected':''}>Allow</option>
+         <option value="false" ${cur==='false'?'selected':''}>Deny</option>
+        </select></label>`
+       }).join('')}</div></div>`
+     }).join('')}</div>
+    </details>
     <div class="row"><button type="button" class="btn primary ws-save-caps" data-user-id="${escapeHTML(m.userId)}">Save capabilities</button></div>
    </div>`:''}`
   }).join('')}`
@@ -157,7 +172,22 @@ async function renderWorkspaceDetail(detailBox,ws){
    const member=members.find(m=>m.userId===uid)
    if(!box||!member)return
    const caps={}
-   box.querySelectorAll('input[type=checkbox]').forEach(cb=>{caps[cb.value]=cb.checked})
+   box.querySelectorAll('.ws-top-cap').forEach(cb=>{caps[cb.value]=cb.checked})
+   const existingCols=member.capabilities?.collections||{}
+   const nextCols={}
+   for(const [k,v] of Object.entries(existingCols)){
+    if(v&&typeof v==='object')nextCols[k]={...v}
+   }
+   box.querySelectorAll('.ws-col-cap').forEach(sel=>{
+    const col=sel.dataset.col,cap=sel.dataset.cap,val=sel.value
+    if(!nextCols[col])nextCols[col]={}
+    if(val==='')delete nextCols[col][cap]
+    else nextCols[col][cap]=(val==='true')
+   })
+   for(const col of Object.keys(nextCols)){
+    if(!Object.keys(nextCols[col]).length)delete nextCols[col]
+   }
+   if(Object.keys(nextCols).length)caps.collections=nextCols
    const errEl=$('#ws-member-err')
    errEl.textContent=''
    try{
@@ -188,7 +218,85 @@ async function renderWorkspaceDetail(detailBox,ws){
  })
 
  if(isTeam&&isAdmin){
+  await renderReleasePolicySection(ws,detailBox,seq)
   await renderInvitationsAndAudit(ws,detailBox,seq)
+ }
+}
+
+async function renderReleasePolicySection(ws,detailBox,expectedSeq){
+ const polWrap=detailBox?.querySelector('#ws-policy-wrap')
+ if(!polWrap||!polWrap.isConnected)return
+ let policy=ws.releasePolicy||{allowSelfApproval:false,requireSeparatePublisher:true,requireSeparateAmendmentCertifier:true,collections:{}}
+ try{
+  const res=await apiRequest('/api/workspaces/'+encodeURIComponent(ws.id)+'/policy')
+  if(res?.releasePolicy)policy=res.releasePolicy
+ }catch{}
+ if(!polWrap.isConnected||(expectedSeq&&detailBox.dataset.renderSeq!==expectedSeq))return
+
+ const cols=policy.collections||{}
+ polWrap.innerHTML=`<hr><h4>Release &amp; Publication Policy</h4>
+  <div class="row" style="flex-wrap:wrap;gap:14px">
+   <label class="row" style="gap:6px"><input type="checkbox" id="pol-self-approve" ${policy.allowSelfApproval?'checked':''}><span>Allow self-approval</span></label>
+   <label class="row" style="gap:6px"><input type="checkbox" id="pol-sep-pub" ${policy.requireSeparatePublisher!==false?'checked':''}><span>Require separate publisher</span></label>
+   <label class="row" style="gap:6px"><input type="checkbox" id="pol-sep-cert" ${policy.requireSeparateAmendmentCertifier!==false?'checked':''}><span>Require separate amendment certifier</span></label>
+  </div>
+  <details><summary>Per-collection policy overrides (g, p, h, z)</summary>
+   <div class="stack" style="margin-top:10px">${codes.map(c=>{
+    const sub=cols[c]||{}
+    const selVal=v=>v===undefined?'':String(Boolean(v))
+    return `<div class="diff"><b>${escapeHTML(collections[c][1])} (${c})</b>
+     <div class="ws-col-caps-grid">
+      <label>Self-approval<select class="bm-select pol-col-bool" data-col="${c}" data-key="allowSelfApproval">
+       <option value="" ${selVal(sub.allowSelfApproval)===''?'selected':''}>Inherit</option>
+       <option value="false" ${selVal(sub.allowSelfApproval)==='false'?'selected':''}>Disallow</option>
+       <option value="true" ${selVal(sub.allowSelfApproval)==='true'?'selected':''}>Allow</option>
+      </select></label>
+      <label>Separate publisher<select class="bm-select pol-col-bool" data-col="${c}" data-key="requireSeparatePublisher">
+       <option value="" ${selVal(sub.requireSeparatePublisher)===''?'selected':''}>Inherit</option>
+       <option value="true" ${selVal(sub.requireSeparatePublisher)==='true'?'selected':''}>Require</option>
+       <option value="false" ${selVal(sub.requireSeparatePublisher)==='false'?'selected':''}>Not required</option>
+      </select></label>
+      <label>Separate certifier<select class="bm-select pol-col-bool" data-col="${c}" data-key="requireSeparateAmendmentCertifier">
+       <option value="" ${selVal(sub.requireSeparateAmendmentCertifier)===''?'selected':''}>Inherit</option>
+       <option value="true" ${selVal(sub.requireSeparateAmendmentCertifier)==='true'?'selected':''}>Require</option>
+       <option value="false" ${selVal(sub.requireSeparateAmendmentCertifier)==='false'?'selected':''}>Not required</option>
+      </select></label>
+     </div>
+    </div>`
+   }).join('')}</div>
+  </details>
+  <div class="row"><button type="button" class="btn" id="ws-save-policy">Save release policy</button><span id="ws-policy-status" role="status" class="muted"></span></div>`
+
+ const saveBtn=polWrap.querySelector('#ws-save-policy')
+ if(saveBtn)saveBtn.onclick=async()=>{
+  const nextCols={}
+  for(const [k,v] of Object.entries(cols)){
+   if(v&&typeof v==='object')nextCols[k]={...v}
+  }
+  polWrap.querySelectorAll('.pol-col-bool').forEach(sel=>{
+   const col=sel.dataset.col,key=sel.dataset.key,val=sel.value
+   if(!nextCols[col])nextCols[col]={}
+   if(val==='')delete nextCols[col][key]
+   else nextCols[col][key]=(val==='true')
+  })
+  for(const c of Object.keys(nextCols)){
+   if(!Object.keys(nextCols[c]).length)delete nextCols[c]
+  }
+  const nextPolicy={
+   allowSelfApproval:polWrap.querySelector('#pol-self-approve').checked,
+   requireSeparatePublisher:polWrap.querySelector('#pol-sep-pub').checked,
+   requireSeparateAmendmentCertifier:polWrap.querySelector('#pol-sep-cert').checked,
+   collections:nextCols,
+  }
+  const stEl=polWrap.querySelector('#ws-policy-status')
+  stEl.textContent=''
+  try{
+   await apiRequest('/api/workspaces/'+encodeURIComponent(ws.id)+'/policy',{method:'PATCH',body:{releasePolicy:nextPolicy}})
+   await refreshSessionInfo()
+   stEl.textContent='Policy saved.'
+  }catch(err){
+   stEl.textContent=err.message||'Could not save policy'
+  }
  }
 }
 

@@ -52,7 +52,7 @@ ul.motions{list-style:disc}
 .timeline{overflow:auto;padding:12px 16px;font-size:13px;line-height:1.6}
 .timeline p,.revision p{margin:6px 0 14px}
 #incoming [hidden],.publication [hidden]{display:none}
-#batch,.handoff{display:grid;gap:10px}
+#batch{display:grid;gap:10px}
 .revision{padding:10px 0;border-bottom:1px solid var(--l);overflow-wrap:anywhere;font-size:13px}
 .revision summary{font-weight:600;cursor:pointer}
 .diff{padding:6px 0;border-bottom:1px solid var(--l)}
@@ -79,4 +79,24 @@ ul.motions{list-style:disc}
  .acct-user{max-width:130px}
  .wrap nav{order:3;width:100%;justify-content:space-between}
  .wrap #find{order:4;flex-basis:100%}
+}
+.edition-banner{margin-bottom:16px;gap:12px;flex-wrap:wrap}
+.edition-banner.adopted{background:var(--pending-bg);color:var(--pending-ink)}
+.edition-banner.superseded{background:var(--closed-bg);color:var(--closed-ink)}
+.edition-banner.proposed{background:var(--primary-tint);color:var(--primary)}
+.pub-wrap{max-width:1040px}
+.pub-stepper{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pub-step{font-size:12px;padding:4px 10px;border-radius:14px;background:var(--closed-bg);color:var(--closed-ink);font-weight:550}
+.pub-step.done{background:var(--open-bg);color:var(--open-ink)}
+.pub-step.active{background:var(--pending-bg);color:var(--pending-ink);outline:1px solid currentColor}
+.pub-step.failed{background:var(--danger-bg);color:var(--danger-ink)}
+.pub-threeway{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:8px}
+.pub-threeway p{margin:4px 0 0;overflow-wrap:anywhere}
+.pub-discrepancy{border-left:3px solid var(--danger-ink);padding-left:10px}
+.pub-confirm-box{border:2px solid var(--primary)}
+.pub-flag{border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin:8px 0;background:var(--surface-subtle)}
+.ws-col-caps-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-top:6px}
+.ws-col-caps-grid label{font-size:12px;color:var(--m)}
+@media(max-width:780px){
+ .pub-threeway{grid-template-columns:1fr}
 }

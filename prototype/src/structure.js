@@ -121,7 +121,7 @@ function structure(){
     <small>${label(change.items[0])} · ${change.items[0].id} – ${change.items.at(-1).id}</small>
     <small>${new Date(event.time).toLocaleString()}</small></button>`
    }).join('')||'<small>No private edits for this edition.</small>'}</div>
-   <small>${typeof isSignedIn==='function'&&isSignedIn()?'Private server draft · separate from public edition.':(journal.temporary?'Storage unavailable. Changes last until reload.':'Draft saved in this browser.')} Publishing requires GitHub approval.</small>
+   <small>${typeof isSignedIn==='function'&&isSignedIn()?'Private server draft · separate from public edition.':(journal.temporary?'Storage unavailable. Changes last until reload.':'Draft saved in this browser.')} Publishing requires workspace review and approval.</small>
    ${typeof isSignedIn==='function'&&isSignedIn()&&syncState.document?`<div class="stack server-revs"><b>Server revision history</b>
     ${(syncState.revisions||[]).map(rev=>`<div class="diff">
      <div class="row between"><b>Rev ${rev.revisionNumber} · ${escapeHTML(rev.operation)}</b>

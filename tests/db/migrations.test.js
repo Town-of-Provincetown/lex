@@ -14,12 +14,16 @@ test('clean-DB migrations create schema, enforce constraints, and are idempotent
   const { pool, cleanup } = await createEphemeralDb('lex_mig_clean');
   try {
     const first = await runMigrations({ pool });
-    assert.deepEqual(first.applied, ['0001_initial.sql', '0002_milestone2_post_review.sql']);
-    assert.equal(first.latestVersion, 2);
+    assert.deepEqual(first.applied, [
+      '0001_initial.sql',
+      '0002_milestone2_post_review.sql',
+      '0003_milestone3_publication.sql',
+    ]);
+    assert.equal(first.latestVersion, 3);
 
     const status = await getMigrationStatus({ pool });
     assert.equal(status.upToDate, true);
-    assert.equal(status.appliedLatest, 2);
+    assert.equal(status.appliedLatest, 3);
 
     const second = await runMigrations({ pool });
     assert.deepEqual(second.applied, []);
@@ -45,16 +49,22 @@ test('clean-DB migrations create schema, enforce constraints, and are idempotent
       'documents',
       'draft_imports',
       'editorial_events',
+      'enacted_amendments',
       'export_packages',
       'provisions',
+      'public_editions',
+      'public_provision_versions',
+      'publication_jobs',
       'revision_approvals',
       'rule_lab_assessments',
       'rule_lab_scenarios',
       'schema_migrations',
       'sessions',
       'source_editions',
+      'structure_submissions',
       'user_preferences',
       'users',
+      'verification_flags',
       'workspace_invitations',
       'workspace_memberships',
       'workspaces',
@@ -62,8 +72,19 @@ test('clean-DB migrations create schema, enforce constraints, and are idempotent
       assert.ok(tables.includes(expected), `Missing table ${expected}`);
     }
 
-    // Verify editorial_events accepts both M1 and M2 event_category values
-    for (const cat of ['membership', 'baseline', 'amendment', 'review', 'rule_lab', 'export']) {
+    // Verify editorial_events accepts M1, M2, and M3 event_category values
+    for (const cat of [
+      'membership',
+      'baseline',
+      'amendment',
+      'review',
+      'rule_lab',
+      'export',
+      'submission',
+      'publication',
+      'legislative_enactment',
+      'verification',
+    ]) {
       await pool.query(
         `INSERT INTO editorial_events (event_category, actor_label, action) VALUES ($1, 'Tester', 'test_action')`,
         [cat]
@@ -194,6 +215,54 @@ test('upgrading from 0001_initial.sql to real 0002_milestone2_post_review.sql pr
     await pool.query(
       `INSERT INTO editorial_events (event_category, actor_label, action) VALUES ('baseline', 'Reviewer', 'imported')`
     );
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+    await cleanup();
+  }
+});
+
+test('upgrading from 0002 to 0003_milestone3_publication.sql preserves existing data and backfills provisions.text_sha256', async () => {
+  const { pool, cleanup } = await createEphemeralDb('lex_mig_0003');
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lex-mig3-'));
+  try {
+    fs.copyFileSync(
+      path.join(MIGRATIONS_DIR, '0001_initial.sql'),
+      path.join(tmpDir, '0001_initial.sql')
+    );
+    fs.copyFileSync(
+      path.join(MIGRATIONS_DIR, '0002_milestone2_post_review.sql'),
+      path.join(tmpDir, '0002_milestone2_post_review.sql')
+    );
+    await runMigrations({ pool, migrationsDir: tmpDir });
+
+    await pool.query(
+      `INSERT INTO source_editions (id, collection_code, folder, title, edition_date, pdf_filename, pdf_sha256, fingerprint)
+       VALUES ('g:2026-10-05', 'g', 'general-bylaws', 'General By-Laws', '2026-10-05', 'g.pdf', 'abc', 'def')`
+    );
+    await pool.query(
+      `INSERT INTO provisions (source_edition_id, collection_code, block_id, provision_num, owner_num, kind, page_num, stream_index, text_content, original_tuple_json)
+       VALUES ('g:2026-10-05', 'g', '1-1-1', '1-1-1', '1-1-1', '', 8, 0, 'Sample provision text', '[]'::jsonb)`
+    );
+
+    fs.copyFileSync(
+      path.join(MIGRATIONS_DIR, '0003_milestone3_publication.sql'),
+      path.join(tmpDir, '0003_milestone3_publication.sql')
+    );
+    const upg = await runMigrations({ pool, migrationsDir: tmpDir });
+    assert.deepEqual(upg.applied, ['0003_milestone3_publication.sql']);
+    assert.equal(upg.latestVersion, 3);
+
+    const provCheck = await pool.query(
+      `SELECT text_sha256 FROM provisions WHERE source_edition_id = 'g:2026-10-05' AND block_id = '1-1-1'`
+    );
+    assert.equal(provCheck.rowCount, 1);
+    assert.match(provCheck.rows[0].text_sha256, /^[0-9a-f]{64}$/);
+
+    const vfColCheck = await pool.query(
+      `SELECT column_name FROM information_schema.columns
+       WHERE table_schema = 'public' AND table_name = 'verification_flags' AND column_name = 'workspace_id'`
+    );
+    assert.equal(vfColCheck.rowCount, 1);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
     await cleanup();

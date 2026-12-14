@@ -1111,5 +1111,10 @@
     "p58-b15"
   ],
   "fingerprint": "ae92fee3a7fe31bae9032a987bd6770b5a4884c41c108352af64240b6f3a420f",
-  "head": null
+  "head": null,
+  "redistributionStatus": "pending_review",
+  "activeEdition": "2026-11-09",
+  "editions": [
+    "2026-11-09"
+  ]
 }

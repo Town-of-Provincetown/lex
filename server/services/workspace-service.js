@@ -7,33 +7,45 @@ const ROLE_CAPABILITIES = {
   owner: {
     structural_editing: true,
     amendment_drafting: true,
+    submit: true,
     review: true,
     approval: true,
+    certify_amendment: true,
     public_release: true,
+    publish_amendment: true,
     admin: true,
   },
   editor: {
     structural_editing: true,
     amendment_drafting: true,
+    submit: true,
     review: false,
     approval: false,
+    certify_amendment: false,
     public_release: false,
+    publish_amendment: false,
     admin: false,
   },
   reviewer: {
     structural_editing: false,
     amendment_drafting: false,
+    submit: false,
     review: true,
     approval: true,
+    certify_amendment: true,
     public_release: false,
+    publish_amendment: false,
     admin: false,
   },
   reader: {
     structural_editing: false,
     amendment_drafting: false,
+    submit: false,
     review: false,
     approval: false,
+    certify_amendment: false,
     public_release: false,
+    publish_amendment: false,
     admin: false,
   },
 };
@@ -41,12 +53,14 @@ const ROLE_CAPABILITIES = {
 const VALID_ROLES = Object.keys(ROLE_CAPABILITIES);
 const VALID_CAPABILITIES = Object.keys(ROLE_CAPABILITIES.owner);
 const VALID_COLLECTIONS = new Set(['g', 'p', 'h', 'z']);
+const ROLE_ALLOWLIST_KEYS = ['submitRoles', 'reviewRoles', 'approveRoles', 'publishRoles'];
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const DEFAULT_RELEASE_POLICY = Object.freeze({
   allowSelfApproval: false,
   requireSeparatePublisher: true,
+  requireSeparateAmendmentCertifier: true,
   collections: {},
 });
 
@@ -89,6 +103,33 @@ function validateCapabilitiesOverride(capabilities) {
   }
   const clean = {};
   for (const [key, val] of Object.entries(capabilities)) {
+    if (key === 'collections') {
+      if (typeof val !== 'object' || val === null || Array.isArray(val)) {
+        throw httpError(400, 'capabilities.collections must be a JSON object');
+      }
+      const cleanCols = {};
+      for (const [col, colCaps] of Object.entries(val)) {
+        if (!VALID_COLLECTIONS.has(col)) {
+          throw httpError(400, `Invalid collection code in capabilities: ${col}`);
+        }
+        if (typeof colCaps !== 'object' || colCaps === null || Array.isArray(colCaps)) {
+          throw httpError(400, `capabilities.collections.${col} must be a JSON object`);
+        }
+        const cleanColCaps = {};
+        for (const [capKey, capVal] of Object.entries(colCaps)) {
+          if (!VALID_CAPABILITIES.includes(capKey)) {
+            throw httpError(400, `Unknown capability: ${capKey}`);
+          }
+          if (typeof capVal !== 'boolean') {
+            throw httpError(400, `Capability override "${col}.${capKey}" must be a boolean`);
+          }
+          cleanColCaps[capKey] = capVal;
+        }
+        cleanCols[col] = cleanColCaps;
+      }
+      clean.collections = cleanCols;
+      continue;
+    }
     if (!VALID_CAPABILITIES.includes(key)) {
       throw httpError(400, `Unknown capability: ${key}`);
     }
@@ -100,6 +141,20 @@ function validateCapabilitiesOverride(capabilities) {
   return clean;
 }
 
+function validateRoleAllowlist(raw, label) {
+  if (!Array.isArray(raw)) {
+    throw httpError(400, `${label} must be an array of roles`);
+  }
+  const out = [];
+  for (const r of raw) {
+    if (typeof r !== 'string' || !VALID_ROLES.includes(r)) {
+      throw httpError(400, `Invalid role in ${label}: ${r}`);
+    }
+    if (!out.includes(r)) out.push(r);
+  }
+  return out;
+}
+
 function validateReleasePolicy(policy) {
   if (policy === undefined || policy === null) {
     return { ...DEFAULT_RELEASE_POLICY, collections: {} };
@@ -107,13 +162,17 @@ function validateReleasePolicy(policy) {
   if (typeof policy !== 'object' || Array.isArray(policy)) {
     throw httpError(400, 'Release policy must be a JSON object');
   }
-  const out = {
-    allowSelfApproval:
-      policy.allowSelfApproval !== undefined ? Boolean(policy.allowSelfApproval) : false,
-    requireSeparatePublisher:
-      policy.requireSeparatePublisher !== undefined ? Boolean(policy.requireSeparatePublisher) : true,
-    collections: {},
-  };
+  const allowedTop = new Set([
+    'allowSelfApproval',
+    'requireSeparatePublisher',
+    'requireSeparateAmendmentCertifier',
+    'collections',
+  ]);
+  for (const key of Object.keys(policy)) {
+    if (!allowedTop.has(key)) {
+      throw httpError(400, `Unknown releasePolicy field: ${key}`);
+    }
+  }
   if (policy.allowSelfApproval !== undefined && typeof policy.allowSelfApproval !== 'boolean') {
     throw httpError(400, 'releasePolicy.allowSelfApproval must be a boolean');
   }
@@ -123,16 +182,46 @@ function validateReleasePolicy(policy) {
   ) {
     throw httpError(400, 'releasePolicy.requireSeparatePublisher must be a boolean');
   }
+  if (
+    policy.requireSeparateAmendmentCertifier !== undefined &&
+    typeof policy.requireSeparateAmendmentCertifier !== 'boolean'
+  ) {
+    throw httpError(400, 'releasePolicy.requireSeparateAmendmentCertifier must be a boolean');
+  }
+
+  const out = {
+    allowSelfApproval:
+      policy.allowSelfApproval !== undefined ? Boolean(policy.allowSelfApproval) : false,
+    requireSeparatePublisher:
+      policy.requireSeparatePublisher !== undefined ? Boolean(policy.requireSeparatePublisher) : true,
+    requireSeparateAmendmentCertifier:
+      policy.requireSeparateAmendmentCertifier !== undefined
+        ? Boolean(policy.requireSeparateAmendmentCertifier)
+        : true,
+    collections: {},
+  };
+
   if (policy.collections !== undefined) {
     if (typeof policy.collections !== 'object' || policy.collections === null || Array.isArray(policy.collections)) {
       throw httpError(400, 'releasePolicy.collections must be an object');
     }
+    const allowedSub = new Set([
+      'allowSelfApproval',
+      'requireSeparatePublisher',
+      'requireSeparateAmendmentCertifier',
+      ...ROLE_ALLOWLIST_KEYS,
+    ]);
     for (const [col, sub] of Object.entries(policy.collections)) {
       if (!VALID_COLLECTIONS.has(col)) {
         throw httpError(400, `Invalid collection code in releasePolicy: ${col}`);
       }
       if (typeof sub !== 'object' || sub === null || Array.isArray(sub)) {
         throw httpError(400, `releasePolicy.collections.${col} must be an object`);
+      }
+      for (const key of Object.keys(sub)) {
+        if (!allowedSub.has(key)) {
+          throw httpError(400, `Unknown field in releasePolicy.collections.${col}: ${key}`);
+        }
       }
       const cleanSub = {};
       if (sub.allowSelfApproval !== undefined) {
@@ -147,29 +236,89 @@ function validateReleasePolicy(policy) {
         }
         cleanSub.requireSeparatePublisher = sub.requireSeparatePublisher;
       }
+      if (sub.requireSeparateAmendmentCertifier !== undefined) {
+        if (typeof sub.requireSeparateAmendmentCertifier !== 'boolean') {
+          throw httpError(
+            400,
+            `releasePolicy.collections.${col}.requireSeparateAmendmentCertifier must be a boolean`
+          );
+        }
+        cleanSub.requireSeparateAmendmentCertifier = sub.requireSeparateAmendmentCertifier;
+      }
+      for (const rk of ROLE_ALLOWLIST_KEYS) {
+        if (sub[rk] !== undefined) {
+          cleanSub[rk] = validateRoleAllowlist(sub[rk], `releasePolicy.collections.${col}.${rk}`);
+        }
+      }
       out.collections[col] = cleanSub;
     }
   }
   return out;
 }
 
-function hasCapability(membership, capability) {
+function resolveCollectionPolicy(releasePolicy, collectionCode = null) {
+  const policy = releasePolicy && typeof releasePolicy === 'object' ? releasePolicy : {};
+  const col =
+    collectionCode &&
+    policy.collections &&
+    typeof policy.collections === 'object' &&
+    policy.collections[collectionCode] &&
+    typeof policy.collections[collectionCode] === 'object'
+      ? policy.collections[collectionCode]
+      : {};
+  return {
+    allowSelfApproval:
+      col.allowSelfApproval !== undefined
+        ? Boolean(col.allowSelfApproval)
+        : policy.allowSelfApproval !== undefined
+          ? Boolean(policy.allowSelfApproval)
+          : false,
+    requireSeparatePublisher:
+      col.requireSeparatePublisher !== undefined
+        ? Boolean(col.requireSeparatePublisher)
+        : policy.requireSeparatePublisher !== undefined
+          ? Boolean(policy.requireSeparatePublisher)
+          : true,
+    requireSeparateAmendmentCertifier:
+      col.requireSeparateAmendmentCertifier !== undefined
+        ? Boolean(col.requireSeparateAmendmentCertifier)
+        : policy.requireSeparateAmendmentCertifier !== undefined
+          ? Boolean(policy.requireSeparateAmendmentCertifier)
+          : true,
+    submitRoles: Array.isArray(col.submitRoles) ? col.submitRoles : null,
+    reviewRoles: Array.isArray(col.reviewRoles) ? col.reviewRoles : null,
+    approveRoles: Array.isArray(col.approveRoles) ? col.approveRoles : null,
+    publishRoles: Array.isArray(col.publishRoles) ? col.publishRoles : null,
+  };
+}
+
+function hasCapability(membership, capability, collectionCode = null) {
   if (!membership || !membership.role) return false;
   const base = ROLE_CAPABILITIES[membership.role] || {};
   const overrides =
     membership.capabilities && typeof membership.capabilities === 'object'
       ? membership.capabilities
       : {};
+  if (
+    collectionCode &&
+    overrides.collections &&
+    typeof overrides.collections === 'object' &&
+    overrides.collections[collectionCode] &&
+    typeof overrides.collections[collectionCode] === 'object' &&
+    Object.prototype.hasOwnProperty.call(overrides.collections[collectionCode], capability)
+  ) {
+    return Boolean(overrides.collections[collectionCode][capability]);
+  }
   if (Object.prototype.hasOwnProperty.call(overrides, capability)) {
     return Boolean(overrides[capability]);
   }
   return Boolean(base[capability]);
 }
 
-function computeEffectiveCapabilities(membership) {
+function computeEffectiveCapabilities(membership, collectionCode = null) {
   const effective = {};
   for (const cap of VALID_CAPABILITIES) {
-    effective[cap] = hasCapability(membership, cap);
+    effective[cap] = hasCapability(membership, cap, collectionCode);
   }
   return effective;
 }
@@ -303,7 +452,7 @@ async function assertDocumentAccess(userId, documentId, requiredCapability = nul
       throw httpError(403, 'Access denied');
     }
     const membership = await getMembership(doc.workspace_id, userId, options);
-    if (!membership || (requiredCapability && !hasCapability(membership, requiredCapability))) {
+    if (!membership || (requiredCapability && !hasCapability(membership, requiredCapability, doc.collection_code))) {
       throw httpError(403, 'Access denied');
     }
     return { document: doc, membership };
@@ -935,9 +1084,11 @@ module.exports = {
   ROLE_CAPABILITIES,
   VALID_ROLES,
   VALID_CAPABILITIES,
+  VALID_COLLECTIONS,
   DEFAULT_RELEASE_POLICY,
   hasCapability,
   computeEffectiveCapabilities,
+  resolveCollectionPolicy,
   isUuid,
   httpError,
   validateEmail,

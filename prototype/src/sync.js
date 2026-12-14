@@ -714,7 +714,7 @@ async function draftsView(){
 
  view.innerHTML=`<div class="auth-wrap stack">
   <div class="row between"><div><h1>Drafts</h1><p class="muted">Private structural overlays organized by workspace.</p></div>
-  <div class="row"><a class="btn" href="#import">Import local export</a><a class="btn" href="#export-drafts">Export local drafts</a></div></div>
+  <div class="row" style="flex-wrap:wrap"><a class="btn" href="#publish" id="drafts-publish-link">Review &amp; Publish</a><a class="btn" href="#import">Import local export</a><a class="btn" href="#export-drafts">Export local drafts</a></div></div>
   <section class="panel pad row between" style="flex-wrap:wrap;gap:12px">
    <div><b>POST 555 CMR 3.00 Review Workspace</b><small class="muted">Verify proposed POST baseline editions, co-edit alternative amendments, run Rule Lab comparisons, and export DOCX counsel packages.</small></div>
    <a class="btn primary" href="#post-review" id="drafts-post-review-link">Open POST Review</a>

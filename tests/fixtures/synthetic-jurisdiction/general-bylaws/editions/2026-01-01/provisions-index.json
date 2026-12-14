@@ -1,0 +1,74 @@
+[
+  {
+    "blockId": "1-1-1",
+    "provisionNum": "1-1-1",
+    "ownerNum": "1-1-1",
+    "kind": "",
+    "pageNum": 1,
+    "streamIndex": 0,
+    "textSha256": "248be6c5da3b79466f0e1678690f2f713caedf201d454943f46d8819b93e5f7c",
+    "citationRefs": [
+      "g/1-2-1"
+    ]
+  },
+  {
+    "blockId": "1-1-2",
+    "provisionNum": "1-1-2",
+    "ownerNum": "1-1-2",
+    "kind": "",
+    "pageNum": 1,
+    "streamIndex": 1,
+    "textSha256": "a1ce02bec2a762b47683d384f6b0e11bd6dc826d6e94bf95a42e2fe268576697",
+    "citationRefs": []
+  },
+  {
+    "blockId": "p1-b3",
+    "provisionNum": null,
+    "ownerNum": "1-1-2",
+    "kind": "",
+    "pageNum": 1,
+    "streamIndex": 2,
+    "textSha256": "c8f442743425ebbbf23659c68f4df4a0d514dcc3e5bd5bfb41e9adea36742907",
+    "citationRefs": []
+  },
+  {
+    "blockId": "p1-b4",
+    "provisionNum": null,
+    "ownerNum": "1-1-2",
+    "kind": "",
+    "pageNum": 1,
+    "streamIndex": 3,
+    "textSha256": "4cc8f7cf4c8dfec977ae4de3310cc6d6c90755d78294b70a45c0b0c27ccf7311",
+    "citationRefs": []
+  },
+  {
+    "blockId": "1-2-1",
+    "provisionNum": "1-2-1",
+    "ownerNum": "1-2-1",
+    "kind": "",
+    "pageNum": 2,
+    "streamIndex": 4,
+    "textSha256": "ba2ee913cb6b73017667218f74b3a2513c94a109d7ad2219b8598aef0602c770",
+    "citationRefs": []
+  },
+  {
+    "blockId": "p2-b2",
+    "provisionNum": null,
+    "ownerNum": "1-2-1",
+    "kind": "",
+    "pageNum": 2,
+    "streamIndex": 5,
+    "textSha256": "5d1ad6af6acbaff4dae408c83313210f68846b247b3f3831ab180cca4e802117",
+    "citationRefs": []
+  },
+  {
+    "blockId": "p2-b3",
+    "provisionNum": null,
+    "ownerNum": "1-2-1",
+    "kind": "",
+    "pageNum": 2,
+    "streamIndex": 6,
+    "textSha256": "42dc00570a499418853a9122935130ba17d5c5df2f3e7a1f80f6794e9960d3de",
+    "citationRefs": []
+  }
+]

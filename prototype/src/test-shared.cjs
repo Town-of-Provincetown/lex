@@ -10,17 +10,21 @@ const file=path.join(dir,'prototype/Lex.html')
 function run(command,...args){
  return execFileSync(command,args,{cwd:dir,encoding:'utf8',stdio:'pipe'}).trim()
 }
-function build(){run('python','prototype/src/build.py')}
+function build(){run('python3','prototype/src/build.py')}
 function commit(){
  run('git','add','jurisdictions')
  run('git','-c','user.name=Test','-c','user.email=test@example.invalid','commit','-m','Reviewed test')
  build()
  return run('git','rev-parse','HEAD')
 }
-async function payload(page,note){
+async function validateInDialog(page,note){
+ assert.equal(await page.locator('#prepare, .handoff, #copyBatch, a[href*="github.com"]').count(),0)
  await page.fill('#reason',note)
- await page.click('#prepare')
- return JSON.parse(await page.inputValue('.handoff textarea'))
+ await page.click('#validateBatch')
+ await page.waitForSelector('#review-validation .checks')
+ const validationText=await page.innerText('#review-validation')
+ assert.match(validationText,/Validated for Lex review/)
+ return page.evaluate(()=>lastValidatedBatch)
 }
 ;(async()=>{
  fs.cpSync(__dirname,path.join(dir,'prototype/src'),{recursive:true})
@@ -37,6 +41,7 @@ async function payload(page,note){
  }
  commit()
  const batch=await reader(file,async p=>{
+  assert.equal(await p.locator('a[href*="github.com"], a[href*="editorial.yml"]').count(),0)
   await p.click('#all')
   await p.click('#group')
   await p.click('#apply')
@@ -46,7 +51,8 @@ async function payload(page,note){
   await p.reload()
   await p.click('#reviewDraft')
   assert.equal(await p.locator('.publication .diff').count(),8)
-  return payload(p,'Preserve the order of motions <reviewed>')
+  assert.match(await p.innerText('.publication'),/Source edition/)
+  return validateInDialog(p,'Preserve the order of motions <reviewed>')
  })
  assert.ok(!JSON.stringify(batch).includes('to adjourn'))
  const original=await reader(file,async p=>{
@@ -60,8 +66,7 @@ async function payload(page,note){
   return source
  })
  const sha=commit()
- run('git','bundle','create','editorial.bundle','HEAD','^HEAD~')
- run('git','bundle','verify','editorial.bundle')
+ assert.ok(sha)
  const reversal=await reader(file,async p=>{
   await verify(p)
   await assert.rejects(p.evaluate(input=>checkSubmission(input),batch),/Newer editorial revision/)
@@ -77,20 +82,43 @@ async function payload(page,note){
   await p.goto('http://lex.local/#code/2026-10-05/g/4-2-1')
   await p.waitForSelector('#law ol.motions')
   assert.equal(await p.locator('#law ol.motions li').count(),8)
+  assert.equal(await p.locator('select').count(),0)
+  assert.equal(await p.evaluate(()=>document.body.scrollWidth),390)
   assert.equal(await p.evaluate(()=>JSON.stringify([pages,edition,streams.g.map(b=>[b.id,b.owner,b.text])])),original)
   await p.click('.refbutton')
+  await p.click('.paneltabs button:text("Proofs")')
+  assert.match(await p.innerText('.timeline'),/Verification history/)
   await p.click('.paneltabs button:text("History")')
   await p.click('.timeline summary')
-  assert.ok((await p.getAttribute('.timeline a[href*="commit"]','href')).endsWith(sha))
-  assert.match(await p.innerText('.timeline'),/editor.*|Preserve the order/)
+  assert.equal(await p.locator('.timeline a[href*="commit"], a[href*="github.com"]').count(),0)
+  const timelineText=await p.innerText('.timeline')
+  assert.match(timelineText,/Legislative history/)
+  assert.match(timelineText,/Published editorial history/)
+  assert.match(timelineText,/Rev g-1 · [0-9a-f]{8}/)
+  assert.match(timelineText,/editor/)
+  assert.match(timelineText,/Preserve the order/)
   await p.click('.timeline [data-restore]')
-  return payload(p,'Reverse this presentation change')
+  assert.match(await p.innerText('.publication'),/Propose reversal/)
+  return validateInDialog(p,'Reverse this presentation change')
  })
- await reader(file,p=>prepare(p,reversal,'publisher','2',town))
+ await reader(file,async p=>{
+  await prepare(p,reversal,'publisher','2',town)
+  await p.goto('http://lex.local/#publish')
+  assert.match(await p.innerText('main'),/signing in to hosted Lex/i)
+ })
  commit()
  await reader(file,async p=>{
   await verify(p)
   assert.deepEqual(await p.evaluate(()=>[groupFor.size,shared.g.history.length]),[0,2])
+  await p.goto('http://lex.local/#code/2026-10-05/g/4-2-1')
+  await p.waitForSelector('.paneltabs')
+  await p.click('.paneltabs button:text("History")')
+  await p.locator('.timeline summary').nth(0).click()
+  await p.locator('.timeline summary').nth(1).click()
+  const timelineText=await p.innerText('.timeline')
+  assert.match(timelineText,/Rev g-2/)
+  assert.match(timelineText,/Reverses Rev g-1/)
+  assert.match(timelineText,/Reversed/)
  })
  const history=path.join(town,'general-bylaws/history')
  fs.appendFileSync(path.join(history,fs.readdirSync(history)[0]),' ')

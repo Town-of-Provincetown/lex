@@ -1,5 +1,6 @@
 const {chromium}=require('playwright'),fs=require('fs')
-;(async()=>{let b=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']})
+const executablePath=process.env.CHROMIUM_PATH||(fs.existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined)
+;(async()=>{let b=await chromium.launch({...(executablePath?{executablePath}:{}),args:['--no-sandbox']})
 try{
 for(let width of [1360,390]){
 let p=await b.newPage({viewport:{width,height:900}})

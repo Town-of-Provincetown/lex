@@ -1313,5 +1313,10 @@
     "p102-b22"
   ],
   "fingerprint": "e0e9a0a3ff2e333160a65166937c3276b4ce3967179d20ff1f64736f9ee8d327",
-  "head": null
+  "head": null,
+  "redistributionStatus": "pending_review",
+  "activeEdition": "2026-10-05",
+  "editions": [
+    "2026-10-05"
+  ]
 }

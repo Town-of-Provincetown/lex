@@ -44,9 +44,17 @@ const SENSITIVE_KEYS = new Set([
   'originaltext',
   'decisionrationale',
   'factsjson',
+  'reviewerNotes',
   'reviewernotes',
   'approvalnote',
   'commentbody',
+  'privatekey',
+  'githubappprivatekey',
+  'githubtoken',
+  'lexgithubtoken',
+  'installationtoken',
+  'decisionnote',
+  'certificationnote',
 ]);
 
 const PG_INTERNAL_FIELDS = new Set([

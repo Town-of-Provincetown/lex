@@ -46,6 +46,21 @@ function createRouter(deps = {}) {
     }
   });
 
+  router.get(
+    '/:id/policy',
+    requireWorkspaceCapability('id', null),
+    async (req, res, next) => {
+      try {
+        res.status(200).json({
+          workspaceId: req.workspaceMembership.workspace_id,
+          releasePolicy: req.workspaceMembership.release_policy || workspaceService.DEFAULT_RELEASE_POLICY,
+        });
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
   router.patch(
     '/:id/policy',
     requireCsrf,

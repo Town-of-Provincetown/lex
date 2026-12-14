@@ -37,19 +37,19 @@ function updateNavigation(c,b){
  if(!topic)return
  activeBlock=b;activePage=titleAt(c,b.n)
  showReferences(b)
- const branch=document.querySelector('[data-code="'+c+'"]').nextElementSibling
- if(topic.hash!==path){
+ const branch=document.querySelector('[data-code="'+c+'"]')?.nextElementSibling
+ if(branch&&topic.hash!==path){
   topic.href=path;topic.textContent=activePage
   branch.querySelector('.selected')?.classList.remove('selected')
   branch.querySelector('.sectionlinks')?.remove()
   const a=branch.querySelector('[href="'+path+'"]')
-  a.classList.add('selected');a.insertAdjacentHTML('afterend',sectionList(c,b.n))
-  branch.scrollTop=a.offsetTop-50
+  if(a){a.classList.add('selected');a.insertAdjacentHTML('afterend',sectionList(c,b.n));branch.scrollTop=a.offsetTop-50}
  }
  const num=b.owner||b.num||''
  $('.sectioncrumb').textContent=num?'›  § '+num:''
  if(typeof schedulePreferencesSave==='function')schedulePreferencesSave({lastCollection:b.c,lastTopicSlug:slug(activePage),lastBlockId:b.id,lastHash:location.hash||address(b)})
- const old=branch.querySelector('.current'),link=num?branch.querySelector('[href="#code/'+edition[c]+'/'+c+'/'+num+'"]'):null
+ const edDate=b.editionDate||edition[c]
+ const old=branch?.querySelector('.current'),link=(branch&&num)?branch.querySelector('[href="#code/'+edDate+'/'+c+'/'+num+'"]'):null
  if(old!==link){
   old?.classList.remove('current')
   if(link){
@@ -58,20 +58,55 @@ function updateNavigation(c,b){
   }
  }
 }
-function read(c,n,q='',scope='',target=null){
- const [icon,name,date,,url]=collections[c],stream=streams[c]
- const seek=target||stream.find(b=>b.n>=n)||stream.at(-1)
- const start=aliases.get(token(seek))||stream.find(b=>b===seek)||stream[0]
+function editionBannersHTML(c,edDate,edInfo,start,redirectedFrom){
+ const parts=[]
+ const status=edInfo?.status||'effective'
+ const effLink=href(c,1)
+ if(redirectedFrom){
+  parts.push(`<div class="note edition-banner" role="status"><span>Section <b>${escapeHTML(redirectedFrom)}</b> was renumbered to <b>${escapeHTML(start.num||start.id)}</b> in the ${escapeHTML(edDate)} edition.</span></div>`)
+ }
+ if(status==='adopted_pending_effective'){
+  const effDate=edInfo.effectiveDate||edDate
+  const auth=edInfo.enactingAuthority?' · '+escapeHTML(edInfo.enactingAuthority):''
+  const app=edInfo.approvalDate?' · Approved '+escapeHTML(edInfo.approvalDate):''
+  parts.push(`<div class="note row between edition-banner adopted" role="status"><span><b>Adopted — effective ${escapeHTML(effDate)}</b>${auth}${app}</span><a class="btn" href="${effLink}">View effective edition →</a></div>`)
+ }else if(status==='superseded'){
+  parts.push(`<div class="note row between edition-banner superseded" role="status"><span><b>Superseded edition (${escapeHTML(edDate)})</b> · Historical legislative archive</span><a class="btn" href="${effLink}">View effective edition →</a></div>`)
+ }else{
+  const adopted=adoptedPendingEditions(c)[0]
+  if(adopted){
+   const effDate=adopted.effectiveDate||adopted.editionDate
+   const firstAdoptedId=(editionStreams[c]?.[adopted.editionDate]?.[0]?.id)||start.id
+   parts.push(`<div class="note row between edition-banner adopted" role="status"><span><b>Adopted amendment pending effective date</b> (effective ${escapeHTML(effDate)})</span><a class="btn" href="#code/${escapeHTML(adopted.editionDate)}/${c}/${escapeHTML(firstAdoptedId)}">View adopted text (effective ${escapeHTML(effDate)})</a></div>`)
+  }
+ }
+ if(typeof isSignedIn==='function'&&isSignedIn()&&((syncState.document&&syncState.collection===c)||dirty(c))){
+  const label=syncState.document?(escapeHTML(syncState.document.title)+' (Rev '+syncState.document.currentRevisionNumber+')'):'Local workspace draft'
+  parts.push(`<div class="note row between edition-banner proposed" role="status"><span><b>Proposed</b> · Unapproved private draft: ${label}</span><a class="link" href="#structure/${token(start)}">Open in Structure →</a></div>`)
+ }
+ return parts.join('')
+}
+function read(c,n,q='',scope='',target=null,requestedEdition=null,redirectedFrom=null){
+ ensureEditionsBuilt()
+ const [icon,name,baseDate,,url]=collections[c]
+ const edDate=requestedEdition||activeEditionDate(c)
+ const edInfo=getEditionInfo(c,edDate)
+ const stream=editionStreams[c]?.[edDate]||streams[c]
+ const isBaseStream=stream===streams[c]
+ const seek=target||stream.find(b=>b.n>=n)||stream.at(-1)||stream[0]
+ const start=(isBaseStream&&aliases.get(token(seek)))||stream.find(b=>b===seek)||stream[0]
  const dest='#search/'+encodeURIComponent(q)+'/'+scope
  let html='',current=''
  const tableText=new Map()
- for(const [i,raw] of pages[c].entries()){
-  if(printedIndexes[c].includes(i+1))continue
-  if(c==="g"&&i>=7&&i<98)continue
-  const lines=raw.split('\n').filter(x=>x.trim()!==String(i+1)&&!/^\s*Town of Provincetown(?: General By-Laws| Harbor Regulations|, Massachusetts – Zoning By-laws)\s*(?:Page )?\d*$/i.test(x))
-  if(lines.filter(x=>/\S {5,}\S/.test(x)).length<5)continue
-  const key=titleAt(c,i+1)
-  tableText.set(key,(tableText.get(key)||'')+lines.join('\n').trimEnd()+'\n')
+ if(isBaseStream){
+  for(const [i,raw] of pages[c].entries()){
+   if(printedIndexes[c].includes(i+1))continue
+   if(c==="g"&&i>=7&&i<98)continue
+   const lines=raw.split('\n').filter(x=>x.trim()!==String(i+1)&&!/^\s*Town of Provincetown(?: General By-Laws| Harbor Regulations|, Massachusetts – Zoning By-laws)\s*(?:Page )?\d*$/i.test(x))
+   if(lines.filter(x=>/\S {5,}\S/.test(x)).length<5)continue
+   const key=titleAt(c,i+1)
+   tableText.set(key,(tableText.get(key)||'')+lines.join('\n').trimEnd()+'\n')
+  }
  }
  for(const b of stream){
   const topic=titleAt(c,b.n)
@@ -81,24 +116,29 @@ function read(c,n,q='',scope='',target=null){
    if(tableText.has(topic))html+=`<details class="alignment"><summary>View aligned columns</summary><pre tabindex="0">${escapeHTML(tableText.get(topic))}</pre></details>`
   }
   if(b.c==='p'&&b.num==='4-10-3')html+='<a class="link example" href="#review">Review example →</a>'
-  if(c==='h'&&b.n===55){
+  if(isBaseStream&&c==='h'&&b.n===55){
    html+='<div id="block-'+b.id+'" class="block">MacMillan Pier map</div>'
   }else html+=blockHTML(b,b===start?q:'')
-  const image=figures[c+b.n]
-  if(image&&pageBlocks[c+b.n].at(-1)===b){
-   const map=c==='h'&&b.n===55||c==='z'&&b.n===129
-   html+=`<details ${map?'open':''}><summary>${map?'Map':'Source illustration'}</summary><img width="1224" height="1584" loading="lazy" src="${image}" alt="${topic}"></details>`
+  if(isBaseStream){
+   const image=figures[c+b.n]
+   if(image&&pageBlocks[c+b.n].at(-1)===b){
+    const map=c==='h'&&b.n===55||c==='z'&&b.n===129
+    html+=`<details ${map?'open':''}><summary>${map?'Map':'Source illustration'}</summary><img width="1224" height="1584" loading="lazy" src="${image}" alt="${topic}"></details>`
+   }
   }
  }
+ const edStatusLabel=edInfo?.status==='adopted_pending_effective'?('Adopted · effective '+(edInfo.effectiveDate||edDate)):(edInfo?.status==='superseded'?'Superseded archive':'Effective')
+ const displayDate=edDate===edition[c]?baseDate:edDate
  const draftNote=(typeof isSignedIn==='function'&&isSignedIn()&&syncState.document&&syncState.collection===c)
-  ?` · Private draft: ${escapeHTML(syncState.document.title)} (Rev ${syncState.document.currentRevisionNumber})`:''
- shell(c,start.n,`<div class="panel sheet"><article><div class="streammeta row between"><span>${date} edition · Unreviewed extraction${draftNote} ${dirty(c)?'<a class="link" href="#structure/'+token(start)+'">Private draft preview</a>':''}</span><button class="btn" id="copy">@copy@ Copy citation</button></div><div id="law">${html}</div></article></div>`,null,start)
+  ?` · Proposed draft: ${escapeHTML(syncState.document.title)} (Rev ${syncState.document.currentRevisionNumber})`:''
+ const banners=editionBannersHTML(c,edDate,edInfo,start,redirectedFrom)
+ shell(c,start.n,`<div class="panel sheet"><article><div class="streammeta row between"><span>${escapeHTML(displayDate)} edition · ${escapeHTML(edStatusLabel)} · Unreviewed extraction${draftNote} ${dirty(c)?'<a class="link" href="#structure/'+token(start)+'">Proposed draft preview</a>':''}</span><button class="btn" id="copy">@copy@ Copy citation</button></div>${banners}<div id="law">${html}</div></article></div>`,null,start)
  const law=$('#law')
- decorateGroups(law,stream)
+ if(isBaseStream||(edInfo?.status==='effective'&&edDate===activeEditionDate(c)))decorateGroups(law,stream)
  const nodes=Array.from(law.querySelectorAll('.block'))
  const el=document.getElementById('block-'+start.id)
- if(target)el.classList.add('focused')
- mountReferences(c,law)
+ if(target&&el)el.classList.add('focused')
+ mountReferences(c,law,edDate)
  const bar=$('.crumbs')
  bar.insertAdjacentHTML('beforeend',`<a class="returnlink link" href="${q?dest:url}" ${q?'':'target="_blank"'}>${q?'← Results':'Source PDF @arrow-up-right@'}</a>`)
  const top=()=>document.querySelector('header').offsetHeight+bar.offsetHeight+18
@@ -106,12 +146,12 @@ function read(c,n,q='',scope='',target=null){
  const spot=!target&&law.querySelector('[data-start="'+start.id+'"]')||el
  function jump(){
   if(start===stream[0])scrollTo(0,0)
-  else scrollBy(0,spot.getBoundingClientRect().top-top())
+  else if(spot)scrollBy(0,spot.getBoundingClientRect().top-top())
   updateNavigation(c,start)
  }
  if(restore){
   scrollTo(0,restore.y)
-  updateNavigation(c,blocks.get(restore.block)||start)
+  updateNavigation(c,resolveEditionBlock(c,edDate,restore.block?.split('/').slice(1).join('/'))?.block||blocks.get(restore.block)||start)
   restore=null
  }else jump()
  syncReader=()=>{
@@ -126,14 +166,24 @@ function read(c,n,q='',scope='',target=null){
   let i=Math.max(0,lo-1)
   const next=nodes[lo]?.previousElementSibling
   if(next?.matches('h2,.alignment')&&next.getBoundingClientRect().top<=y+25)i=lo
-  if(stream[i]!==activeBlock)updateNavigation(c,stream[i])
+  if(stream[i]&&stream[i]!==activeBlock)updateNavigation(c,stream[i])
  }
  scheduleSync()
  $('#copy').onclick=async()=>{
   const b=activeBlock||start,num=b.owner||b.num
   const cited=groupFor.get(b)?.parent||b
-  const citation='Town of Provincetown, '+name+', '+(num?'§ '+num:titleAt(c,b.n))+' ('+date+'). '+new URL(address(cited),location.href).href
+  const citation='Town of Provincetown, '+name+', '+(num?'§ '+num:titleAt(c,b.n))+' ('+displayDate+'). '+new URL(address(cited),location.href).href
   try{await navigator.clipboard.writeText(citation);$('#copy').textContent='Citation copied'}catch{prompt('Copy citation',citation)}
+ }
+ if(typeof loadPublicHistory==='function'&&typeof isStaticEnvironment==='function'&&!isStaticEnvironment()){
+  loadPublicHistory().then(changed=>{
+   if(!changed||!law.isConnected)return
+   const pane=$('#incoming')
+   if(pane&&!pane.hidden){
+    const cur=pane.dataset.block?resolveEditionBlock(c,pane.dataset.edition||edDate,pane.dataset.block.split('/').slice(1).join('/'))?.block||blocks.get(pane.dataset.block):null
+    if(cur)showTimeline(c,pane,cur)
+   }
+  }).catch(()=>{})
  }
 }
 // A selection can be revisited after manually scrolling away from it.
@@ -161,12 +211,13 @@ function sourceLink(b,i,num){
  <div class="row between"><b>${b.owner?'§ '+b.owner:escapeHTML(titleAt(b.c,b.n))}</b>@arrow-right@</div>
  <p>${start?'…':''}${escapeHTML(left)}<strong>${num}</strong>${escapeHTML(right)}${end<b.text.length?'…':''}</p></a>`
 }
-function mountReferences(c,law){
+function mountReferences(c,law,edDate){
  const workspace=$('.workspace')
  workspace.classList.add('withrefs')
  workspace.insertAdjacentHTML('beforeend',`<aside id="incoming" class="panel" aria-label="Referenced by"><div class="refheader row between"><h2>Referenced by</h2><span class="tag"></span><button class="refclose btn">Close</button></div><div class="refsubject"></div><div class="reflist"></div><div class="refnote">Based on matching citations in all four collections. Some references may be missing.</div></aside>`)
  $('.crumbs').insertAdjacentHTML('beforeend','<button class="refbutton link" aria-controls="incoming" aria-expanded="false">References & history</button>')
  const pane=$('#incoming'),toggle=$('.refbutton'),close=$('.refclose')
+ pane.dataset.edition=edDate||edition[c]
  panelTabs(c,pane)
  function open(state){
   pane.classList.toggle('revealed',state)
@@ -180,7 +231,9 @@ function mountReferences(c,law){
  pane.addEventListener('click',e=>{
   const a=e.target.closest('.incoming-link')
   if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
-  const b=blocks.get(pane.dataset.block)
+  const rawId=pane.dataset.block?.split('/').slice(1).join('/')
+  const b=resolveEditionBlock(c,pane.dataset.edition||edition[c],rawId)?.block||blocks.get(pane.dataset.block)
+  if(!b)return
   const num=b.owner||b.num
   trail.push({label:collections[c][1]+' '+(num?'§ '+num:titleAt(c,b.n)),hash:address(b),y:scrollY,block:token(b)})
   if(a.hash===location.hash){e.preventDefault();render()}
@@ -188,7 +241,7 @@ function mountReferences(c,law){
  law.addEventListener('click',e=>{
   const node=e.target.closest('.block')
   if(!node||e.target.closest('a,button')||!getSelection().isCollapsed)return
-  const b=blocks.get(c+'/'+node.id.slice(6))
+  const b=resolveEditionBlock(c,pane.dataset.edition||edition[c],node.id.slice(6))?.block||blocks.get(c+'/'+node.id.slice(6))
   if(b)updateNavigation(c,b)
  })
 }
@@ -197,6 +250,7 @@ function showReferences(b){
  if(!pane)return
  const num=b.owner||b.num,key=b.c+'/'+(num||b.id)
  pane.dataset.block=token(b)
+ pane.dataset.edition=b.editionDate||edition[b.c]
  const node=document.getElementById('block-'+b.id)
  const old=$('#law .reading')
  if(old!==node){old?.classList.remove('reading');node?.classList.add('reading')}

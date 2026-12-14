@@ -111,7 +111,7 @@ CATALOG_CSS
 <header><div class="wrap row"><a href="#library" class="row"><span class="logo">PT</span><span><b class="brand">Lex</b><small>Town of Provincetown</small></span></a>
 <nav aria-label="Interface concepts"><a href="#library"><!-- @license lucide-static v0.468.0 - ISC --> @book-open@ Library</a><a href="#structure">@list-tree@ Structure</a><a href="#review"><!-- @license lucide-static v0.468.0 - ISC --> @git-compare@ Review</a><a href="#lab"><!-- @license lucide-static v0.468.0 - ISC --> @flask-conical@ Rule lab</a></nav><form id="find" class="row">@search@<input type="search" placeholder="Search text or section number" aria-label="Search all four collections"><button class="btn primary">Search</button></form><div id="account-slot" class="row acct-slot"></div></div></header>
 <main id="view"></main>
-<footer class="row"><span>Lex · Provincetown, MA &nbsp; / &nbsp; Archived editions · Unreviewed extraction</span><a class="row link" href="https://github.com/Town-of-Provincetown/lex" target="_blank">Project documentation <!-- @license lucide-static v0.468.0 - ISC --> @arrow-up-right@</a></footer>
+<footer class="row"><span>Lex · Provincetown, MA &nbsp; / &nbsp; Archived editions · Unreviewed extraction</span><a class="row link" href="#catalog">Code catalog <!-- @license lucide-static v0.468.0 - ISC --> @arrow-right@</a></footer>
 <script>
 const pdf='https://raw.githubusercontent.com/Town-of-Provincetown/tools/bfc1b53fb6b0c03f7140e9712c6903fa5fd53536/lex-lean/regulations_source/',parking=pdf+'parking-and-traffic-2026-11-09.pdf#page=21',view=document.querySelector('main')
 const docs=[['<!-- @license lucide-static v0.468.0 - ISC --> @car@','Parking and Traffic','Nov 9, 2026',58,'#section3'],['<!-- @license lucide-static v0.468.0 - ISC --> @landmark@','General By-Laws','Oct 5, 2026',102,pdf+'general-by-laws-2026-10-05.pdf'],['<!-- @license lucide-static v0.468.0 - ISC --> @map@','Zoning By-Laws','Jun 30, 2026',138,pdf+'zoning-by-law-2026-06-30.pdf'],['<!-- @license lucide-static v0.468.0 - ISC --> @anchor@','Pier, Mooring and Harbor','May 9, 2022',55,pdf+'pier-mooring-and-harbor-2022-05-09.pdf']]
@@ -133,7 +133,7 @@ view.innerHTML=`<div class="eyebrow">Rule lab · Recreational shellfishing</div>
 <div class="two" style="margin:0"><label>Quahogs<input class="bm-input" type="number" min="1" max="100" value="20"></label><label>Under one inch<input class="bm-input" type="number" min="0" max="100" value="1"></label></div>
 <div id="catch" class="stack"></div><small>Gold shells are undersized. Each container is evaluated separately.</small></section>
 <section class="panel pad" id="result" aria-live="polite"></section></div>
-<div class="row between" style="margin-top:20px"><span class="muted">Interactive calculation based on the Lean pilot. Legal interpretation remains open.</span><a class="row link" target="_blank" href="https://github.com/Town-of-Provincetown/lex/blob/main/research/provincetown/SHELLFISH.md">Assumptions and proofs <!-- @license lucide-static v0.468.0 - ISC --> @arrow-up-right@</a></div>`
+<div class="row between" style="margin-top:20px"><span class="muted">Interactive calculation based on the Lean pilot. Legal interpretation remains open.</span><a class="row link" href="#code/2026-10-05/g/4-1-1">Browse General By-Laws <!-- @license lucide-static v0.468.0 - ISC --> @arrow-right@</a></div>`
 let [a,b]=view.querySelectorAll('input'),buttons=[...view.querySelectorAll('button')],res=document.querySelector('#result'),box=document.querySelector('#catch')
 function test(split=false){
 let n=a.valueAsNumber,s=b.valueAsNumber
@@ -148,16 +148,19 @@ function render(){
  let tab='library'
  if(h.startsWith('structure/')||h==='structure')tab='structure'
  else if(h==='post-review'||h.startsWith('post-review/'))tab='post-review'
+ else if(h==='publish'||h.startsWith('publish/'))tab='publish'
  else if(h==='review'||h==='lab'||h==='account'||h==='drafts'||h==='import'||h==='export-drafts')tab=h
  else if(h.startsWith('setup/')||h.startsWith('invite/')||h.startsWith('reset/'))tab=h.split('/')[0]
  document.querySelectorAll('nav a').forEach(el=>{let on=el.hash==='#'+tab;el.classList.toggle('on',on);if(on)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current')})
  scrollTo(0,0)
  if(tab!=='post-review'&&typeof disconnectCollab==='function')disconnectCollab()
+ if(tab!=='publish'&&typeof stopPublishPolling==='function')stopPublishPolling()
  if(tab==='library')library(h)
  else if(tab==='review')review()
  else if(tab==='lab')lab()
  else if(tab==='structure')structure()
  else if(tab==='post-review')postReviewView(h)
+ else if(tab==='publish'&&typeof publishView==='function')publishView(h)
  else if(tab==='account')accountView()
  else if(tab==='drafts')draftsView()
  else if(tab==='import')importDraftsView()

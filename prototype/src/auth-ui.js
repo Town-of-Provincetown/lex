@@ -17,6 +17,7 @@ function renderAccountHeader(){
  const ws=activeWorkspaceObj()
  const wsBadge=ws?` · ${escapeHTML(ws.name)}`:''
  slot.innerHTML=`<a class="btn acct-btn" href="#post-review" id="header-post-review">POST Review</a>
+  <a class="btn acct-btn" href="#publish" id="header-publish">Publish</a>
   <a class="btn acct-btn" href="#drafts" id="header-drafts">Drafts</a>
   <a class="btn acct-btn acct-user" href="#account" id="header-account">${escapeHTML(authState.user.displayName)}${wsBadge}</a>
   <button type="button" class="btn acct-btn" id="header-signout">Sign out</button>`
@@ -97,7 +98,7 @@ async function initAuthSession(){
  if(authState.staticMode)return
  await refreshSessionInfo()
  const h=location.hash.slice(1)
- if(h==='account'||h==='drafts'||h==='import'||h==='post-review'||h.startsWith('post-review/')||h==='structure'||h.startsWith('structure/')||h.startsWith('invite/')||h.startsWith('setup/')||h.startsWith('reset/')){
+ if(h==='account'||h==='drafts'||h==='import'||h==='publish'||h.startsWith('publish/')||h==='post-review'||h.startsWith('post-review/')||h==='structure'||h.startsWith('structure/')||h.startsWith('invite/')||h.startsWith('setup/')||h.startsWith('reset/')){
   render()
  }else if(isSignedIn()){
   renderResumeBanner()
@@ -322,7 +323,7 @@ async function accountView(notice=''){
     </section>
    </div>
    <section class="panel pad row between">
-    <div><b>Migrating from GitHub Pages or Lex.html?</b><small class="muted">Export local drafts before or after signing in.</small></div>
+    <div><b>Migrating from a static copy of Lex?</b><small class="muted">Export browser-local drafts before or after signing in.</small></div>
     <a class="btn" href="#export-drafts">Export local drafts</a>
    </section>
   </div>`
@@ -381,8 +382,9 @@ async function accountView(notice=''){
  view.innerHTML=`<div class="auth-wrap stack">
   <div class="row between">
    <div><h1>Account &amp; Workspaces</h1><p class="muted">${escapeHTML(u.displayName)} · ${escapeHTML(u.email)}${u.isPlatformAdmin?' · Platform Administrator':''}</p></div>
-   <div class="row">
+   <div class="row" style="flex-wrap:wrap">
     <a class="btn primary" href="#post-review">POST Review</a>
+    <a class="btn" href="#publish" id="acct-publish">Review &amp; Publish</a>
     <a class="btn" href="#drafts">Drafts</a>
     <a class="btn" href="#import">Import local drafts</a>
     <button type="button" class="btn" id="acct-signout">Sign out</button>

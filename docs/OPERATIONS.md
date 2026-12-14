@@ -47,6 +47,12 @@ This document covers the production and staging infrastructure, identity provide
 | `SMTP_URL`, `LEX_MAIL_FROM` | When `smtp` | Outbound invite and recovery email transport |
 | `LEX_BACKUP_SCHEDULER` | Optional (`1` on prod) | Launches `scripts/backup-scheduler.js` inside container at `03:00 UTC` daily |
 | `BACKUP_DIR` | Optional (default `/data/backups`) | Backup target directory (`lex-volume` on production) |
+| `LEX_PUBLISH_MODE` | Optional (default `auto`) | `auto` \| `github_app` \| `github_token` \| `local_git` \| `disabled` |
+| `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_INSTALLATION_ID`, `GITHUB_REPO`, `GITHUB_BRANCH` | When `github_app` | External GitHub App credentials scoped to `jurisdictions/provincetown/**` pushes |
+| `LEX_GITHUB_TOKEN` (or `GITHUB_TOKEN`), `GITHUB_REPO`, `GITHUB_BRANCH` | When `github_token` | Scoped repository token alternative when GitHub App credentials are not used |
+| `LEX_PUBLISH_GIT_DIR` | When `local_git` | Bare local Git repository path (e.g. `/data/git/lex.git` on `lex-volume`) for autonomous volume-backed persistence |
+| `LEX_PUBLIC_VERIFY_URL` | Optional | Override base URL used by fresh-reader verification (`<url>/Lex.html?rev=...`) |
+| `LEX_PROTOTYPE_DIR`, `LEX_PROTOTYPE_OUT_DIR` | Optional | Override reader artifact input/output directories (isolated temp dirs during tests) |
 
 ---
 
@@ -70,7 +76,7 @@ Lex uses a **built-in local email/password identity provider** as its primary au
 ### Session & Access Controls
 - **Sessions:** `lex_session` cookie (`HttpOnly`, `Path=/`, `SameSite=Lax`, `Secure` on HTTPS) with 7-day sliding renewal and 30-day hard `absolute_expires_at`, revocable on sign-out (`POST /api/auth/logout`), password reset, or admin user disable.
 - **CSRF:** Mutating `/api/*` endpoints require both `X-CSRF-Token` (kept in JS memory, never `localStorage`) and same-origin `Origin`/`Referer` verification; unauthenticated auth endpoints (`/api/auth/login`, `/api/auth/recovery/*`, `/api/auth/setup`) enforce strict same-origin `Origin` checks and per-IP/per-email rate limiting (`429`).
-- **Workspaces & RBAC:** Personal drafts (`scope_type='personal'`) are private to `owner_user_id` regardless of team workspace roles. Team workspace capabilities (`structural_editing`, `amendment_drafting`, `review`, `approval`, `public_release`, `admin`) are enforced server-side and coordinated with `#15` (`workspaces.release_policy` separating drafting from approval and public release).
+- **Workspaces & RBAC:** Personal drafts (`scope_type='personal'`) are private to `owner_user_id` regardless of team workspace roles. Team workspace capabilities (`structural_editing`, `amendment_drafting`, `submit`, `review`, `approval`, `certify_amendment`, `public_release`, `publish_amendment`, `admin`) support per-collection overrides (`capabilities.collections[g|p|h|z]`) and are enforced server-side alongside `workspaces.release_policy` (`allowSelfApproval`, `requireSeparatePublisher`, `requireSeparateAmendmentCertifier`, and per-collection role allowlists).
 
 ---
 
@@ -80,10 +86,10 @@ Lex uses a **built-in local email/password identity provider** as its primary au
 | --- | --- | --- |
 | `design/structure-mode` | `.github/workflows/ci.yml` (`reader-and-server-tests`: `build:reader`, `test:reader` 6 suites + `publish.cjs --verify`, `db:migrate`, `db:seed`, `npm test`, `npm run test:e2e`, `verify-backup-restore.sh`) + `.github/workflows/alpha.yml` (`build` + `server-verify`) | Railway `staging` (`lex-staging`, `https://lex-staging-staging.up.railway.app`) and `gh-pages` (`https://town-of-provincetown.github.io/lex/Lex.html`) |
 | `main` | `.github/workflows/ci.yml` (`reader-and-server-tests`) | Railway `production` (`lex`, `https://lex-production-c2d88c83.up.railway.app`) |
-| `main` (manual workflow) | `.github/workflows/editorial.yml` -> `alpha.yml` (`workflow_call`) | Retained for public editorial batches until `#19` retires the manual GitHub approval route |
+| `main` (manual workflow) | `.github/workflows/editorial.yml` (`permissions: contents: read`) | **RETIRED (`#19`)** — `workflow_call` to `alpha.yml` removed; all review, approval, and publication now execute in-app via Lex `#publish` |
 
 - **CI deploy gating:** Un-gated Railway branch auto-deploy should remain disabled (or Wait-for-CI enabled) so `deploy-staging` and `deploy-production` in `.github/workflows/ci.yml` only run after all reader, DB, API, E2E, and backup-verify checks pass.
-- **Static build isolation:** `prototype/src/build.py` reads only `prototype/src/` and `jurisdictions/provincetown/`. Private drafts, user accounts, and PostgreSQL state are never included in `gh-pages` or public caches (`/api/*` sends `Cache-Control: no-store, private` and `Vary: Cookie`).
+- **Static build isolation:** `prototype/src/build.py` reads only `prototype/src/` and `jurisdictions/provincetown/`. Private drafts, `decision_note`, `certification_note`, user accounts, M2 POST 555 CMR 3.00 baselines/amendments/exports, and PostgreSQL state are never included in `gh-pages`, `jurisdictions/provincetown/`, or public caches (`/api/*` sends `Cache-Control: no-store, private` and `Vary: Cookie`, except anonymous `GET /api/public/history` which serves `Cache-Control: public, max-age=30, must-revalidate` with private fields stripped).
 
 ---
 
@@ -124,12 +130,32 @@ Lex uses a **built-in local email/password identity provider** as its primary au
 | Signal | Endpoint / Event | Expected Healthy State | Alert Condition & Action |
 | --- | --- | --- | --- |
 | Liveness | `GET /healthz` | `200 OK` `{ ok: true, status: "alive" }` | Non-200 or unreachable -> container restart (`ON_FAILURE`, max 5 retries) |
-| Readiness | `GET /readyz` | `200 OK` `{ ok: true, status: "ready", migrationVersion, sourceEditions: 4 }` | `503` or probe failure for `>= 60s` -> page operator; check Postgres connectivity, pending migrations, and reader build artifacts |
+| Readiness | `GET /readyz` | `200 OK` `{ ok: true, status: "ready", migrationVersion, sourceEditions, collectionsSeeded: 4 }` | `503` or `collectionsSeeded !== 4` for `>= 60s` -> page operator; check Postgres connectivity, pending migrations (`>= 3`), and reader build artifacts (`sourceEditions` is `>= 4` as `#20` adds enacted editions) |
+| Release channel | `GET /api/publications/capabilities` | `200 OK` `{ configured, mode, reason }` | `configured: false` (`mode: "disabled"`) indicates neither `GITHUB_APP_*`, `GITHUB_TOKEN`, nor `LEX_PUBLISH_GIT_DIR` is provisioned; `POST /api/publications` returns `503` without exposing env var names |
 | Backup job | `backup_completed` / `backup_failed` JSON log | Daily `backup_completed` after `03:00 UTC` | Any `backup_failed` event or missing daily backup `> 26h` -> run `scripts/backup-db.sh` manually and check `/data` disk space |
 | Weekly verify | `.github/workflows/backup-verify.yml` | Weekly green run | Workflow failure -> inspect `verify-backup-restore.sh` output and re-run rehearsal |
 | HTTP 5xx / DB errors | Structured JSON logs (`level: "error"`) | `5xx` rate `< 1%` | Spike in `Database request error` or `Unhandled request error` -> check Railway logs and Postgres health |
 
 ### Redacted Structured Logging (`server/lib/logger.js`)
 - Logs are newline-delimited JSON containing `ts`, `level`, `msg`, and safe metadata (`method`, `path`, `status`, `durationMs`, `event`, `file`, `bytes`, `sha256`).
-- The logger recursively redacts sensitive keys (`authorization`, `cookie`, `set-cookie`, `password`, `passwordHash`, `token`, `secret`, `csrf`, `overlayGroups`, `editorialEvents`, `text_content`, `payload`, `DATABASE_URL`, `LEX_SIGN_KEY`, `LEX_BOOTSTRAP_HASH`, `SMTP_URL`), scrubs inline `postgresql://` URIs, `Bearer` tokens, `lex_session=` cookies, and `$scrypt$` hashes, and strips PostgreSQL internal fields (`detail`, `hint`, `where`, `parameters`, `schema`, `table`, `column`) from both logs and HTTP error responses.
+- The logger recursively redacts sensitive keys (`authorization`, `cookie`, `set-cookie`, `password`, `passwordHash`, `token`, `secret`, `csrf`, `overlayGroups`, `editorialEvents`, `text_content`, `payload`, `privatekey`, `githubappprivatekey`, `githubtoken`, `lexgithubtoken`, `installationtoken`, `decisionnote`, `certificationnote`, `DATABASE_URL`, `LEX_SIGN_KEY`, `LEX_BOOTSTRAP_HASH`, `SMTP_URL`), scrubs inline `postgresql://` URIs, `Bearer` tokens, `lex_session=` cookies, and `$scrypt$` hashes, and strips PostgreSQL internal fields (`detail`, `hint`, `where`, `parameters`, `schema`, `table`, `column`) from both logs and HTTP error responses.
 - Backup scripts (`backup-db.sh`, `restore-db.sh`, `verify-backup-restore.sh`) never print `DATABASE_URL` or credentials.
+
+---
+
+## 7. Milestone 3 Publication Engine, Credentials & Recovery Procedures
+
+### External Release Channel Setup (`GITHUB_APP_*` vs `LEX_PUBLISH_MODE=local_git`)
+`server/config.js` resolves `LEX_PUBLISH_MODE` (`auto` default):
+1. **`github_app`** (recommended for pushing commits to `Town-of-Provincetown/lex`): Set `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY` (PEM), `GITHUB_INSTALLATION_ID`, and `GITHUB_REPO=Town-of-Provincetown/lex` (optional `GITHUB_BRANCH=main`). The server mints short-lived RS256 installation tokens, asserts `force: false`, and restricts commits strictly to `jurisdictions/provincetown/**`.
+2. **`github_token`**: Set `LEX_GITHUB_TOKEN` (or `GITHUB_TOKEN`) and `GITHUB_REPO` when a scoped repository token is used instead of a GitHub App.
+3. **`local_git`**: Set `LEX_PUBLISH_GIT_DIR` (for example `/data/git/lex.git` on Railway's `lex-volume` `/data` mount) for autonomous volume-backed bare-Git archival and atomic reader rebuilds without external GitHub secrets.
+4. **`disabled`**: When no credentials are configured, `/api/publications/capabilities` reports `{ configured: false, mode: "disabled", reason: "Public release channel credentials are not configured on this server." }` and `POST /api/publications` returns `503` without leaking secret names.
+
+> **Production Credential Queue:** If live production (`lex`) or staging (`lex-staging`) should push directly to `Town-of-Provincetown/lex`, provision `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_INSTALLATION_ID`, and `GITHUB_REPO` in Railway variables (or set `LEX_PUBLISH_GIT_DIR=/data/git/lex.git` on `lex-volume` for local volume-backed `local_git` persistence).
+
+### Publication Recovery & Git/DB Reconciliation
+1. **Startup orphan job recovery (`recoverOrphanedJobs` in `server/index.js`):** On process boot, any `publication_jobs` left in `status IN ('queued', 'committed', 'deploying')` are transitioned to `status = 'failed'`, `error_code = 'SERVER_RESTARTED'`, `error_message = 'Publication interrupted by server restart; safe to retry.'` while preserving `committed_unverified` and `result_git_commit`. This releases the per-collection in-flight partial unique index so operators/publishers can retry cleanly.
+2. **`committed_unverified` retry without duplicate commits:** If deployment or fresh-reader verification (`/Lex.html?rev=<sha>`) fails after the Git commit succeeded, `buildAndSwapReader` restores the previous verified `index.html` and `Lex.html` via atomic rename, keeping the last good reader live, and marks the job `failed` with `committed_unverified = true`. Calling `POST /api/publications/:jobId/retry` (or clicking **Retry publication** in `#publish`) skips the Git commit step when `committed_unverified && result_git_commit` is true, rebuilds/verifies the reader, and finalizes `source_editions`, `public_editions`, and `editorial_events` idempotently without creating a second Git commit or duplicate `editorial_events`.
+3. **Boot reader sync & Git/DB reconciliation (`syncPublicReaderOnBoot` & `reconcileCollectionHistory`):** On startup, `server/index.js` activates any `adopted_pending_effective` editions whose `effective_date <= CURRENT_DATE` (`ensureEffectiveEditionsActivated`) and compares `prototype/Lex.html` against PostgreSQL `public_editions` / `source_editions.published_head_sha` (and `LEX_PUBLISH_GIT_DIR` HEAD when in `local_git` mode), atomically rebuilding `index.html` and `Lex.html` if out of sync. `git-archive-service.js` (`reconcileCollectionHistory`) reconciles existing Git `history/*.json` revisions into PostgreSQL idempotently without rewriting commit history and aborts on tampered SHA-256 digests or missing/ambiguous IDs.
+4. **Production smoke-test isolation:** Live production verification must remain strictly read-only/non-mutating. Never publish test drafts, private `decision_note`/`certification_note` values, or M2 POST 555 CMR 3.00 baselines, amendment drafts, or DOCX exports into `jurisdictions/provincetown/`, `gh-pages`, or production smoke checks.

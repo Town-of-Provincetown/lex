@@ -154,6 +154,11 @@ function createApp({ pool, config = loadConfig(), logger = createLogger({ silent
   mountIfPresent('/reviews', './routes/reviews', 'Review routes not implemented');
   mountIfPresent('/rule-lab', './routes/rule-lab', 'Rule Lab routes not implemented');
   mountIfPresent('/exports', './routes/exports', 'Export routes not implemented');
+  mountIfPresent('/submissions', './routes/submissions', 'Submission routes not implemented');
+  mountIfPresent('/publications', './routes/publications', 'Publication routes not implemented');
+  mountIfPresent('/enacted-amendments', './routes/enacted-amendments', 'Enacted amendment routes not implemented');
+  mountIfPresent('/public', './routes/public-history', 'Public history routes not implemented');
+  mountIfPresent('/verification-flags', './routes/public-history', 'Verification flag routes not implemented');
 
   api.use((_req, res) => {
     res.status(404).json({ error: 'Not found' });

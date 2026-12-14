@@ -1,0 +1,30 @@
+[
+  {
+    "blockId": "1-1-1",
+    "text": "1-1-1. Purpose. This synthetic code governs municipal procedures; see Section 1-2-1."
+  },
+  {
+    "blockId": "1-1-2",
+    "text": "1-1-2. Motions. The following motions are recognized in order:"
+  },
+  {
+    "blockId": "p1-b3",
+    "text": "1. Motion to adjourn."
+  },
+  {
+    "blockId": "p1-b4",
+    "text": "2. Motion to lay on the table."
+  },
+  {
+    "blockId": "1-2-1",
+    "text": "1-2-1. Mooring Permits. Annual permits expire December 31."
+  },
+  {
+    "blockId": "p2-b2",
+    "text": "(a) Applications shall be filed with the Harbor Office."
+  },
+  {
+    "blockId": "p2-b3",
+    "text": "(b) Late renewals incur an administrative fee."
+  }
+]
