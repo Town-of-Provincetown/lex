@@ -1,0 +1,97 @@
+name: Deploy Lex alpha
+on:
+  push:
+    branches: [design/structure-mode]
+
+concurrency:
+  group: lex-alpha
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: prototype
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install importer and test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y poppler-utils tesseract-ocr
+          python -m pip install PyMuPDF==1.26.6 Pillow==12.1.1
+          npm install --no-save playwright@1.56.1
+          npx playwright install --with-deps chromium
+          sudo ln -sf "$(node -p "require('playwright').chromium.executablePath()")" /usr/bin/chromium
+      - name: Verify source editions and build both readers
+        run: |
+          python src/import.py
+          python src/build.py
+      - name: Test desktop and mobile
+        run: |
+          for suite in check test-reader test-links test-structure test-editorial; do
+            node "src/$suite.cjs"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reader
+          path: prototype/Lex.html
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+      - uses: actions/download-artifact@v4
+        with:
+          name: reader
+      - name: Publish and verify tested bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(git ls-remote origin refs/heads/design/structure-mode | cut -f1)
+          if [ "$head" != "$GITHUB_SHA" ]; then
+            echo "Superseded by $head"
+            exit 0
+          fi
+          if ! git diff --quiet -- Lex.html; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add Lex.html
+            git commit -m "Publish tested Lex alpha from $GITHUB_SHA"
+            git push origin HEAD:gh-pages
+          fi
+          url="https://town-of-provincetown.github.io/lex/Lex.html?rev=$GITHUB_SHA"
+          matches() {
+            curl -fsSL --max-time 30 "$url&attempt=$1" -o "$RUNNER_TEMP/live.html" &&
+              cmp -s Lex.html "$RUNNER_TEMP/live.html"
+          }
+          if matches 0; then exit 0; fi
+          # GITHUB_TOKEN pushes do not trigger legacy branch-based Pages builds.
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+          for attempt in {1..36}; do
+            sleep 10
+            if matches "$attempt"; then exit 0; fi
+          done
+          echo "Production did not serve the tested reader" >&2
+          exit 1
