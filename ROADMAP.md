@@ -21,3 +21,7 @@ Use a clearly labeled hypothetical amendment. Compare revisions, list inbound re
 ## 4. Prepare for adoption
 
 Choose maintainers and a license, review source redistribution, document security reporting and test restoration on a clean host. Have another municipality load a sample collection without editing Provincetown code. Defer subscriptions, meeting integrations and automated drafting until the publishing workflow is reliable.
+
+## Prototype progress
+
+The [design log](docs/DESIGN_LOG.md) tracks tested experiments separately from these proposed milestones. The local reader demonstrates navigation, citations, reference previews and an editorial grouping exercise. A clerk still needs to verify a sample against its source and evaluate the difference between structural changes and amendments. This work does not establish approval for public release.

@@ -6,6 +6,9 @@ Provincetown, Massachusetts is the first proposed implementation. This repositor
 
 ## Start here
 
+- [Design log](docs/DESIGN_LOG.md) connects prototype iterations to decisions, tests and open questions.
+- [Prototype guide](prototype/README.md) explains how to build the reader and try Structure mode.
+
 - [Product vision](docs/PRODUCT_VISION.md) describes the public and staff workflows.
 - [Roadmap](ROADMAP.md) defines a first demonstration and how to evaluate it.
 - [Architecture and data model](docs/ARCHITECTURE.md) explains how citations, versions and proofs fit together.
