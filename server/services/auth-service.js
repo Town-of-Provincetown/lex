@@ -18,6 +18,28 @@ const {
 
 const { httpError, isUuid, validateEmail, validateRole } = workspaceService;
 
+function notifyCollabRevokeSession(sessionId, reason) {
+  try {
+    const collabWs = require('../realtime/collab-ws');
+    if (collabWs && typeof collabWs.revokeSessionAll === 'function') {
+      collabWs.revokeSessionAll(sessionId, reason);
+    }
+  } catch {
+    // ignore if realtime hub not loaded
+  }
+}
+
+function notifyCollabRevokeUser(userId, reason) {
+  try {
+    const collabWs = require('../realtime/collab-ws');
+    if (collabWs && typeof collabWs.revokeUserAll === 'function') {
+      collabWs.revokeUserAll(userId, reason);
+    }
+  } catch {
+    // ignore if realtime hub not loaded
+  }
+}
+
 const MIN_PASSWORD_LENGTH = 12;
 const MAX_PASSWORD_LENGTH = 1024;
 const OIDC_STATE_TTL_MS = 10 * 60 * 1000;
@@ -194,6 +216,9 @@ async function loginLocal(pool, config, { email, password, existingSessionId = n
   });
 
   const workspaces = await workspaceService.listUserWorkspaces(pool, user.id);
+  if (existingSessionId) {
+    notifyCollabRevokeSession(existingSessionId, 'Session replaced by new login');
+  }
   return {
     session,
     user: formatUser(user),
@@ -216,6 +241,7 @@ async function logoutSession(pool, { sessionId, user }) {
       metadata: {},
     });
   });
+  notifyCollabRevokeSession(sessionId, 'Session logged out');
   return { ok: true };
 }
 
@@ -465,7 +491,7 @@ async function confirmRecovery(pool, { token, newPassword }) {
   const passwordHash = await hashPassword(newPassword);
   const tokenHash = sha256(token.trim());
 
-  await withTransaction(pool, async (client) => {
+  const resetUserId = await withTransaction(pool, async (client) => {
     const recRes = await client.query(
       `SELECT * FROM auth_recovery_tokens
        WHERE token_hash = $1 AND purpose = 'password_reset'
@@ -512,8 +538,10 @@ async function confirmRecovery(pool, { token, newPassword }) {
       targetId: user.id,
       metadata: {},
     });
+    return user.id;
   });
 
+  notifyCollabRevokeUser(resetUserId, 'Password reset revoked active sessions');
   return { ok: true };
 }
 
@@ -1076,7 +1104,7 @@ async function adminUpdateUser(pool, { actorUser, targetUserId, status, isPlatfo
     throw httpError(400, 'No updates specified');
   }
 
-  return withTransaction(pool, async (client) => {
+  const updatedUser = await withTransaction(pool, async (client) => {
     const targetRes = await client.query('SELECT * FROM users WHERE id = $1 FOR NO KEY UPDATE', [targetUserId]);
     if (targetRes.rowCount === 0) {
       throw httpError(404, 'User not found');
@@ -1174,6 +1202,11 @@ async function adminUpdateUser(pool, { actorUser, targetUserId, status, isPlatfo
       updatedAt: updated.updated_at,
     };
   });
+
+  if (updatedUser.status !== 'active') {
+    notifyCollabRevokeUser(targetUserId, 'User account disabled');
+  }
+  return updatedUser;
 }
 
 async function adminIssueRecovery(pool, config, mailer, { actorUser, targetUserId }) {

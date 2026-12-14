@@ -7,6 +7,7 @@ const { createPool } = require('./db/pool');
 const { runMigrations } = require('./db/migrate');
 const { seedDatabase } = require('./seed/seed');
 const { createApp } = require('./app');
+const { attachCollabServer } = require('./realtime/collab-ws');
 const { startBackupScheduler } = require('../scripts/backup-scheduler');
 
 async function startServer() {
@@ -25,6 +26,7 @@ async function startServer() {
 
   const app = createApp({ pool, config, logger });
   const server = http.createServer(app);
+  const collabHub = attachCollabServer(server, { pool, config, logger, app });
 
   await new Promise((resolve, reject) => {
     server.once('error', reject);
@@ -53,6 +55,7 @@ async function startServer() {
     if (backupScheduler) {
       backupScheduler.stop();
     }
+    await collabHub.close().catch(() => {});
     await new Promise((resolve) => server.close(() => resolve()));
     await pool.end().catch(() => {});
     process.exit(0);
@@ -61,7 +64,7 @@ async function startServer() {
   process.once('SIGTERM', () => shutdown('SIGTERM'));
   process.once('SIGINT', () => shutdown('SIGINT'));
 
-  return { server, pool, app, config, logger, backupScheduler };
+  return { server, pool, app, config, logger, backupScheduler, collabHub };
 }
 
 if (require.main === module) {
