@@ -1,0 +1,25 @@
+"""Build a small HTML reader with sibling images and a portable single-file reader."""
+from pathlib import Path
+import re,json,base64
+
+root=Path(__file__).resolve().parent
+out=root.parent
+
+def load(name):
+    return (root/name).read_text(encoding='utf-8')
+
+s=load('shell.html').replace('FONT_DATA',load('inter.woff2.b64'))
+s=s.replace('CATALOG_JS',load('catalog.js').replace('SKYLINE',load('harbor.svg')))
+s=s.replace('CATALOG_CSS',load('catalog.css'))
+s=s.replace('READER_JS','\n'.join(load(f) for f in ['provisions.js','stream.js']))
+icons=json.loads(load('icons.json'))
+s=re.sub('@([a-z-]+)@',lambda m:icons[m[1]],s)
+s=s.replace('PAGES_JSON',load('pages.json'))
+images=json.loads(load('images.json'))
+assets=out/'figures'
+assets.mkdir(exist_ok=True)
+for name,data in images.items():
+    (assets/(name+'.webp')).write_bytes(base64.b64decode(data))
+for path,embedded in [('index.html',False),('Lex.html',True)]:
+    urls={k:'data:image/webp;base64,'+v if embedded else 'figures/'+k+'.webp' for k,v in images.items()}
+    (out/path).write_text(s.replace('IMAGE_URLS',json.dumps(urls)),encoding='utf-8')
