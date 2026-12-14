@@ -971,7 +971,7 @@ function structure(){
   }
  }
  function choose(b,on){
-  if(groupFor.has(b))return
+  if(on&&groupFor.has(b))return
   if(on)selected.add(b);else selected.delete(b)
   box(b).checked=on
  }
