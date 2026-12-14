@@ -4,6 +4,16 @@
 
 Lex is a local, unreviewed prototype for Provincetown. The [build guide](../prototype/README.md) reproduces it without chat attachments. Use [product vision](PRODUCT_VISION.md) for user goals, [architecture](ARCHITECTURE.md) for the proposed system and [roadmap](../ROADMAP.md) for milestones. The [source register](../research/provincetown/SOURCES.md) and [shellfish pilot](../research/provincetown/SHELLFISH.md) document evidence and assumptions.
 
+## December 14, 2026 · Structure across four collections
+
+[Decision 0002](decisions/0002-editorial-history.md) · [Build and tests](../prototype/README.md)
+
+Editors could repair only one list. Structure now opens from the reader and offers collection, topic and passage selectors. Select a contiguous range, preview a type, apply and retype the group. Each edition has a separate local editorial history. Undo restores the prior layout and records the reversal. The legislative timeline and hypothetical amendment remain separate.
+
+**Reproduce** — In General By-Laws § 4-2-1, select only motions 2–4 in reverse. Preview a list, change it to a quotation, reload and undo twice. Follow a child link and compare the parent citation. Desktop and mobile tests cover all four collections, including invalid history and altered previews.
+
+**Next question** — Can a clerk reliably spot when an extracted boundary is wrong or a child deserves its own citation? Review an unnumbered passage and a numbered provision before deciding how to handle exceptions or shared approval.
+
 ## December 14, 2026 · Structure mode
 
 [Implementation 2e2ee45](https://github.com/Town-of-Provincetown/lex/commit/2e2ee45) · [Decision 0001](decisions/0001-structure.md)

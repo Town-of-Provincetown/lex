@@ -81,12 +81,13 @@ function linked(b,q=''){
  return html+mark(s.slice(last),q)
 }
 const chainIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 .5l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7-.5l-4 4a5 5 0 0 0 7 7l2-2"/></svg>'
+function permalink(b){return `<a class="permalink" href="${address(b)}" aria-label="Copy link to ${b.num?'section '+b.num:'block '+b.id}" title="Copy block link">${chainIcon}</a>`}
 function blockHTML(b,q='',preview=false){
  let html=linked(b,q)
  const heading=b.kind==='chapter'||(b.num&&((b.c==='g'&&b.num.split('-').length===2)||b.c==='p'||(b.c==='z'&&b.text.length<60)))
  if(b.num)html=html.replace(new RegExp('^'+b.num.replaceAll('.','\\.')+'\\.?'),'<strong>$&</strong>')
  if(b.c==='g'&&b.num==='4-1-1')html=html.replace('p.m.4','p.m.<sup>4</sup>')
- return `<div class="block ${heading?'subhead':b.kind}" ${preview?'':'id="block-'+b.id+'"'}><div>${html}</div>${preview?'':`<a class="permalink" href="${address(b)}" aria-label="Copy link to ${b.num?'section '+b.num:'block '+b.id}" title="Copy block link">${chainIcon}</a>`}</div>`
+ return `<div class="block ${heading?'subhead':b.kind}" ${preview?'':'id="block-'+b.id+'"'}><div>${html}</div>${preview?'':permalink(b)}</div>`
 }
 function sectionBlocks(b){
  const list=[...b.parts]
@@ -100,7 +101,7 @@ modal.setAttribute('aria-label','Referenced section')
 document.body.append(modal)
 let trail=[],restore=null,activeBlock=null,activePage='',openCodes=new Set(['g']),lastHash=''
 function previewBlock(b){
- modal.innerHTML=`<div class="dialogtop row between"><div><small>${collections[b.c][1]} · ${collections[b.c][2]}</small><h2>Section ${b.num}</h2></div><button class="btn" autofocus>Close</button></div><div class="excerpt">${sectionBlocks(b).map(x=>grouped&&motionItems.includes(x)?(x===motionItems[0]?motionList(null,'',true):''):blockHTML(x,'',true)).join('')}</div><div class="dialogend row between"><small>Archived text · Unreviewed</small><a class="btn primary" href="${address(b)}">Open in context @arrow-right@</a></div>`
+ modal.innerHTML=`<div class="dialogtop row between"><div><small>${collections[b.c][1]} · ${collections[b.c][2]}</small><h2>Section ${b.num}</h2></div><button class="btn" autofocus>Close</button></div><div class="excerpt">${sectionBlocks(b).map(x=>structuredBlock(x,null,'',true)).join('')}</div><div class="dialogend row between"><small>Archived text · Unreviewed</small><a class="btn primary" href="${address(b)}">Open in context @arrow-right@</a></div>`
  modal.querySelector('button').onclick=()=>modal.close()
  modal.querySelector('.dialogend a').onclick=()=>{
   trail.push({label:activeBlock?.num?'§ '+activeBlock.num:activePage,hash:location.hash||'#library',y:scrollY})

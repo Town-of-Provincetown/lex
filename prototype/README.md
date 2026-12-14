@@ -28,6 +28,17 @@ The reader uses automated extraction. Review line joins, superscripts, tables, h
 
 ## Try Structure
 
-Choose **Structure** in the header. Select the eight motions individually or use **Select all 8**. Choose **Group as ordered list**, inspect the preview and choose **Apply structure**. Open **Read grouped provision** to see the parent citation. Return to **Structure** to undo.
+Open a passage in the reader and choose **Structure**. Use Collection, Topic and Passage to move elsewhere. For the original example, open General By-Laws § 4-2-1 and choose **Select all 8 child blocks**. The numbered lead can also be selected separately.
 
-The test fixture is General By-Laws § 4-2-1 only. Browser storage can be unavailable for local files. If so the operation lasts until reload. To verify the flow run `node src/test-structure.cjs`. See [Decision 0001](../docs/decisions/0001-structure.md).
+Select consecutive blocks in either order or Shift-click a range. Choose an ordered list, unordered list, paragraph group or quotation. A single block can also become a heading, paragraph or note. Preview the exact text, apply and choose **Read in context**. Choose **Edit** above a group to change its type. Partial overlaps and selections spanning separate provisions are unavailable.
+
+**Editorial history** shows changes and reversals for the selected collection and edition. Choose an entry to locate its blocks. **Undo last edit** restores the prior structure, even after reload when browser storage is available. Opening a local file may limit storage. No edits enter the source edition or legislative history.
+
+Run both checks from this directory.
+
+```sh
+node src/test-structure.cjs
+node src/test-editorial.cjs
+```
+
+See [Decision 0002](../docs/decisions/0002-editorial-history.md) for boundaries and persistence.

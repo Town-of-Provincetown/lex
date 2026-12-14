@@ -82,9 +82,7 @@ function read(c,n,q='',scope='',target=null){
   if(b.c==='p'&&b.num==='4-10-3')html+='<a class="link example" href="#review">Review example →</a>'
   if(c==='h'&&b.n===55){
    html+='<div id="block-'+b.id+'" class="block">MacMillan Pier map</div>'
-   }else if(grouped&&motionItems.includes(b)){
-   if(b===motionItems[0])html+=motionList(start,q)
-  }else html+=blockHTML(b,b===start?q:'')
+  }else html+=structuredBlock(b,start,q)
   const image=figures[c+b.n]
   if(image&&pageBlocks[c+b.n].at(-1)===b){
    const map=c==='h'&&b.n===55||c==='z'&&b.n===129
@@ -128,7 +126,7 @@ function read(c,n,q='',scope='',target=null){
  scheduleSync()
  $('#copy').onclick=async()=>{
   const b=activeBlock||start,num=b.owner||b.num
-  const cited=grouped&&motionItems.includes(b)?motionParent:b
+  const cited=edits.has(b)?editorialParent(b)||edits.get(b).items[0]:b
   const citation='Town of Provincetown, '+name+', '+(num?'§ '+num:titleAt(c,b.n))+' ('+date+'). '+new URL(address(cited),location.href).href
   try{await navigator.clipboard.writeText(citation);$('#copy').textContent='Citation copied'}catch{prompt('Copy citation',citation)}
  }

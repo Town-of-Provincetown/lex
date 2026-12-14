@@ -1,6 +1,7 @@
 # 0001 · Keep editorial grouping separate from legal revisions
 
 Accepted for the prototype on December 14, 2026. Production approval and legal review remain open.
+[Decision 0002](0002-editorial-history.md) supersedes the single-example restriction and extends local undo and history.
 
 ## What prompted this
 
