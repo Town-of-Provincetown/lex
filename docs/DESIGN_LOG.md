@@ -2,7 +2,11 @@
 
 ## Start here
 
-Lex is a local, unreviewed prototype for Provincetown. The [build guide](../prototype/README.md) reproduces it without chat attachments. Use [product vision](PRODUCT_VISION.md) for user goals, [architecture](ARCHITECTURE.md) for the proposed system and [roadmap](../ROADMAP.md) for milestones. The [source register](../research/provincetown/SOURCES.md) and [shellfish pilot](../research/provincetown/SHELLFISH.md) document evidence and assumptions.
+Lex is an unreviewed web prototype for Provincetown. The [build guide](../prototype/README.md) reproduces it without chat attachments. Use [product vision](PRODUCT_VISION.md) for user goals, [architecture](ARCHITECTURE.md) for the proposed system and [roadmap](../ROADMAP.md) for milestones. The [source register](../research/provincetown/SOURCES.md) and [shellfish pilot](../research/provincetown/SHELLFISH.md) document evidence and assumptions.
+
+## December 14, 2026 · Shareable viewer
+
+Reviewers needed a URL that works outside the development session. [Publication 5cdb124](https://github.com/Town-of-Provincetown/lex/commit/5cdb124) serves the portable build of c4a7457 on a dedicated GitHub Pages branch. Check the [viewer](https://town-of-provincetown.github.io/lex/Lex.html) and [Structure deep link](https://town-of-provincetown.github.io/lex/Lex.html#structure) in a fresh browser. The public snapshot embeds unreviewed municipal text. Official publication review and shared editorial state remain open.
 
 ## December 14, 2026 · Structure mode
 
