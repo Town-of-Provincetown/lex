@@ -46,3 +46,16 @@ aside.editorial{background:var(--surface-subtle);color:var(--m)}
 h3.editorial{font-size:19px;font-weight:700}
 ul.motions{list-style:disc}
 .inspector,.inspector label,.inspector select{min-width:0}
+.paneltabs{display:flex;gap:10px;border-bottom:1px solid var(--l);padding:6px 14px 0}
+.paneltabs button{font-size:12px;padding:8px 0;color:var(--m);border-bottom:2px solid transparent}
+.paneltabs [aria-pressed=true]{border-color:var(--b);color:var(--b)}
+.timeline{overflow:auto;padding:12px 16px;font-size:13px;line-height:1.6}
+.timeline p,.revision p{margin:6px 0 14px}
+#incoming [hidden],.publication [hidden]{display:none}
+#batch,.handoff{display:grid;gap:10px}
+.revision{padding:10px 0;border-bottom:1px solid var(--l);overflow-wrap:anywhere;font-size:13px}
+.revision summary{font-weight:600;cursor:pointer}
+.diff{padding:6px 0;border-bottom:1px solid var(--l)}
+.diff p{margin:4px 0}
+.publication textarea{display:block;font:inherit;box-sizing:border-box;width:100%;margin-top:6px;padding:10px;border-radius:6px;border:1px solid var(--border-strong)}
+.publication .excerpt{overflow-wrap:anywhere;line-height:1.5}

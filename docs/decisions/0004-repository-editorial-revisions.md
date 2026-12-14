@@ -1,6 +1,6 @@
 # 0004 · Repository-backed editorial revisions
 
-Proposed December 14, 2026. [Decision 0003](0003-editorial-history.md) describes the current browser-local behavior. The alpha workflow publishes application builds. This proposal adds publication of reviewed structural edits.
+Accepted for the alpha on December 14, 2026. [Decision 0003](0003-editorial-history.md) describes private browser-local edits. The alpha workflow publishes application builds. This decision adds publication of reviewed structural edits.
 
 ## Why
 
@@ -29,3 +29,15 @@ Keep three timelines independently attributable.
 A manual export and commit could pilot the format with less infrastructure. A GitHub App and small service would support integrated authorization and publication. A database-backed application remains an option if concurrent editing or review queues require it.
 
 Sequence work from stable IDs and structure files to published overlay loading, private drafts and comparison, authenticated writes, automated validation and release, then history and restoration. Test § 4-2-1 across two browsers, including conflict, failed deployment, restore and a new source edition. Verify no legislative event or date changes. Decide how existing personal overlays should be reconciled before enabling shared publication.
+
+## Alpha implementation
+
+The [publisher](../../prototype/src/publish.cjs) runs inside GitHub Actions. The GitHub Actions installation token provides the server-side GitHub App identity. The static viewer hands reviewed JSON to the editor for the [authenticated form](https://github.com/Town-of-Provincetown/lex/actions/workflows/editorial.yml). GitHub requires repository write access to dispatch. The publisher explicitly approves the batch and is its recorded actor. Separate author identification and second-person approval are open governance decisions. Never include confidential information in the note or submit private drafts.
+
+The launcher lives on main because GitHub discovers manual workflows on the default branch. It calls the production branch workflow. A read-only build job reconstructs the extracted stream, validates the proposed revision, creates a local Git commit and builds the viewer with the commit link. The write job accepts only a direct child of the expected source tip whose diff is confined to the jurisdiction directory. It pushes without force, then publishes and verifies the tested bytes. A committed but unverified revision remains visible in Git and the workflow summary. Retry deployment of that revision before submitting another batch.
+
+Each collection manifest pins the edition, PDF digest, ordered ID registry, aliases, extraction and reference fingerprint, and latest event digest. A revision names the exact removed and added groups. Its SHA-256 filename identifies the resulting revision. Its parent is the expected base. History replay must match the chapter files. The first member determines the file for cross-chapter groups. Preserve the full Git history for commit links. IDs are stable within an edition. Carrying them to a new edition requires manual reconciliation.
+
+Earlier local preferences are private drafts. Comparing an older draft against the published layout can produce a new submission if the ranges still agree. Conflicts require reselection. Restore prepares the inverse of a published batch for review, retaining its original event. The History panel links legislative evidence separately. Proofs flags changed passages for review. The alpha has no passage-to-model registry yet.
+
+The isolated Git test in test-shared.cjs checks a private draft, a second browser, stale edits, conflicting local state, altered ownership, edition mismatch, a reviewed reversal and a failed rebuild. No example edits are approved by installing the feature.

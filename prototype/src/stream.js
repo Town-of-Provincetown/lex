@@ -89,7 +89,7 @@ function read(c,n,q='',scope='',target=null){
    html+=`<details ${map?'open':''}><summary>${map?'Map':'Source illustration'}</summary><img width="1224" height="1584" loading="lazy" src="${image}" alt="${topic}"></details>`
   }
  }
- shell(c,start.n,`<div class="panel sheet"><article><div class="streammeta row between"><span>${date} edition · Unreviewed extraction</span><button class="btn" id="copy">@copy@ Copy citation</button></div><div id="law">${html}</div></article></div>`,null,start)
+ shell(c,start.n,`<div class="panel sheet"><article><div class="streammeta row between"><span>${date} edition · Unreviewed extraction ${dirty(c)?'<a class="link" href="#structure/'+token(start)+'">Private draft preview</a>':''}</span><button class="btn" id="copy">@copy@ Copy citation</button></div><div id="law">${html}</div></article></div>`,null,start)
  const law=$('#law')
  decorateGroups(law,stream)
  const nodes=Array.from(law.querySelectorAll('.block'))
@@ -162,8 +162,9 @@ function mountReferences(c,law){
  const workspace=$('.workspace')
  workspace.classList.add('withrefs')
  workspace.insertAdjacentHTML('beforeend',`<aside id="incoming" class="panel" aria-label="Referenced by"><div class="refheader row between"><h2>Referenced by</h2><span class="tag"></span><button class="refclose btn">Close</button></div><div class="refsubject"></div><div class="reflist"></div><div class="refnote">Based on matching citations in all four collections. Some references may be missing.</div></aside>`)
- $('.crumbs').insertAdjacentHTML('beforeend','<button class="refbutton link" aria-controls="incoming" aria-expanded="false">Referenced by</button>')
+ $('.crumbs').insertAdjacentHTML('beforeend','<button class="refbutton link" aria-controls="incoming" aria-expanded="false">References & history</button>')
  const pane=$('#incoming'),toggle=$('.refbutton'),close=$('.refclose')
+ panelTabs(c,pane)
  function open(state){
   pane.classList.toggle('revealed',state)
   toggle.setAttribute('aria-expanded',state)
@@ -191,16 +192,17 @@ function mountReferences(c,law){
 function showReferences(b){
  const pane=$('#incoming')
  if(!pane)return
- const num=b.owner||b.num,key=b.c+'/'+num
+ const num=b.owner||b.num,key=b.c+'/'+(num||b.id)
  pane.dataset.block=token(b)
  const node=document.getElementById('block-'+b.id)
  const old=$('#law .reading')
  if(old!==node){old?.classList.remove('reading');node?.classList.add('reading')}
  if(pane.dataset.key===key)return
  pane.dataset.key=key
+ showTimeline(b.c,pane,b)
  const entries=incoming.get(key)||new Map(),count=entries.size
  $('.refheader .tag').textContent=count
- $('.refbutton').textContent='Referenced by · '+count
+ $('.refbutton').textContent='Refs · '+count+' / History'
  $('.refsubject').textContent=num?collections[b.c][1]+' · § '+num:'No numbered provision selected'
  const list=$('.reflist')
  list.innerHTML=count?[...entries].map(([source,i])=>sourceLink(source,i,num)).join(''):

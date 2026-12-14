@@ -4,6 +4,14 @@
 
 Lex is an unreviewed web prototype for Provincetown. The [build guide](../prototype/README.md) reproduces it without chat attachments. Use [product vision](PRODUCT_VISION.md) for user goals, [architecture](ARCHITECTURE.md) for the proposed system and [roadmap](../ROADMAP.md) for milestones. The [source register](../research/provincetown/SOURCES.md) and [shellfish pilot](../research/provincetown/SHELLFISH.md) document evidence and assumptions.
 
+## December 14, 2026 · Reviewed Structure publication
+
+[Decision 0004](decisions/0004-repository-editorial-revisions.md) lets another browser see an approved edit without sharing local storage. Editors prepare a private comparison and use GitHub to approve publication. The reader shows commit-linked history and offers reviewed reversals. The authenticated handoff needs a copy and paste while the viewer remains static.
+
+**Reproduce** — Run test-shared.cjs to review § 4-2-1, commit it in an isolated repository, verify the result from a separate browser, reject stale input and reverse it. Check the original legislative text and dates throughout.
+
+**Open question** — Which changes need a second approver, and which models depend on those passages?
+
 ## December 14, 2026 · Proposed shared editorial history
 
 [Proposal 0004](decisions/0004-repository-editorial-revisions.md) records how to share a clerk’s formatting corrections while preserving the legislative record. Begin with persistent block IDs and source-bound structure files. Test publication and reversal of § 4-2-1 from a second browser. Shared writes are unimplemented. Who approves publication, and how should existing local edits be reconciled?

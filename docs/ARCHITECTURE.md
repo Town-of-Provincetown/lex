@@ -37,4 +37,4 @@ The prototype derives a local display preference from a pinned edition, parent I
 
 [Decision 0003](decisions/0003-editorial-history.md) adds a local editorial event log. Each type change points to the group revision it replaces. Undo records a reversal and restores the previous revision. The reader replays only consistent histories. Legislative events and imported text remain separate.
 
-[Proposal 0004](decisions/0004-repository-editorial-revisions.md) describes shared editorial revisions, authenticated publication and restoration. Today the deployment pipeline publishes viewer code and embedded editions. Structure edits remain in browser storage.
+[Decision 0004](decisions/0004-repository-editorial-revisions.md) separates private drafts from published structure. Git stores source-bound records in jurisdictions/provincetown. A GitHub Actions publisher checks the registry and complete revision chain and embeds the validated result into both readers. History links to the introducing Git commit. Drafts never upload automatically.

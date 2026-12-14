@@ -24,7 +24,7 @@ function listParent(items){
  return items.every(b=>b.c===first.c&&b.owner===first.owner&&!b.num&&!b.kind&&
   titleAt(b.c,b.n)===titleAt(first.c,first.n)&&parent.parts.includes(b))?parent:null
 }
-function groupError(items,type,prior=null){
+function groupError(items,type,prior=null,index=groupFor){
  if(!types.has(type))return 'Unknown format.'
  const single=['p','h3','aside'].includes(type)
  if(single&&items.length!==1)return 'Select one block for this type.'
@@ -32,7 +32,7 @@ function groupError(items,type,prior=null){
  const c=items[0].c,start=positions.get(items[0])
  if(items.some((b,i)=>streams[c][start+i]!==b))return 'Fill the gap between selected blocks.'
  if(prior&&(prior.type===type||prior.items.length!==items.length||prior.items.some((b,i)=>b!==items[i])))return 'Choose another type for the entire group.'
- if(items.some(b=>(groupFor.get(b)||null)!==prior))return 'Ungroup the existing range before including it.'
+ if(items.some(b=>(index.get(b)||null)!==prior))return 'Ungroup the existing range before including it.'
  if(items.some(b=>originals.get(b)!==JSON.stringify([b.id,b.owner,b.num,b.text])))return 'The source changed. Reload to review it.'
  if(isList(type)&&!listParent(items))return 'Lists require one shared parent. Use a visual group to preserve separate citations.'
  if(type==='blockquote'&&items.some(b=>b.owner!==items[0].owner||b.kind||titleAt(c,b.n)!==titleAt(c,items[0].n)))return 'Choose a quotation within one passage.'

@@ -1,10 +1,18 @@
 name: Deploy Lex alpha
 on:
+  workflow_call:
+    inputs:
+      batch:
+        required: true
+        type: string
+      approved:
+        required: true
+        type: boolean
   push:
     branches: [design/structure-mode]
 
 concurrency:
-  group: lex-alpha
+  group: lex-alpha-${{ inputs.batch && github.run_id || 'push' }}
   cancel-in-progress: false
 
 permissions:
@@ -12,6 +20,9 @@ permissions:
 
 jobs:
   build:
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.approved && inputs.batch != '')
+    outputs:
+      revision: ${{ steps.revision.outputs.sha }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:
@@ -20,6 +31,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.batch && 'design/structure-mode' || github.sha }}
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -38,12 +51,38 @@ jobs:
       - name: Verify source editions and build both readers
         run: |
           python src/import.py
-          python src/build.py
+          python src/build.py --baseline
       - name: Test desktop and mobile
         run: |
-          for suite in check test-reader test-links test-structure test-editorial; do
+          for suite in check test-reader test-links test-structure test-editorial test-shared; do
             node "src/$suite.cjs"
           done
+      - name: Validate reviewed batch and create local editorial commit
+        if: inputs.batch != ''
+        env:
+          LEX_BATCH: ${{ inputs.batch }}
+          LEX_APPROVED: ${{ inputs.approved }}
+        run: |
+          python src/build.py
+          node src/publish.cjs
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- ../jurisdictions/provincetown
+          git commit -m "Record reviewed structure approved by $GITHUB_ACTOR in run $GITHUB_RUN_ID"
+          git bundle create editorial.bundle HEAD ^HEAD~
+      - name: Build the actual revision and verify all collections in a fresh browser
+        id: revision
+        run: |
+          python src/build.py
+          node src/publish.cjs --verify
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: inputs.batch != ''
+        with:
+          name: revision
+          path: prototype/editorial.bundle
+          if-no-files-found: error
+          retention-days: 1
       - uses: actions/upload-artifact@v4
         with:
           name: reader
@@ -53,6 +92,10 @@ jobs:
 
   publish:
     needs: build
+    env:
+      SOURCE_REVISION: ${{ needs.build.outputs.revision }}
+    concurrency:
+      group: lex-alpha-pages
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -65,12 +108,30 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: reader
+      - uses: actions/download-artifact@v4
+        if: inputs.batch != ''
+        with:
+          name: revision
+      - name: Commit approved editorial records if the branch has not changed
+        if: inputs.batch != ''
+        run: |
+          git fetch origin refs/heads/design/structure-mode
+          base=$(git rev-parse FETCH_HEAD)
+          git fetch ./editorial.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = "$SOURCE_REVISION"
+          test "$(git rev-parse "$SOURCE_REVISION^")" = "$base" || {
+            echo "Branch changed. Reload and reconcile the draft." >&2
+            exit 1
+          }
+          git diff --exit-code "$base" "$SOURCE_REVISION" -- . ':(exclude)jurisdictions/provincetown/**'
+          git push origin "$SOURCE_REVISION:refs/heads/design/structure-mode"
+          echo "Committed $SOURCE_REVISION. Awaiting Pages verification." >> "$GITHUB_STEP_SUMMARY"
       - name: Publish and verify tested bytes
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           head=$(git ls-remote origin refs/heads/design/structure-mode | cut -f1)
-          if [ "$head" != "$GITHUB_SHA" ]; then
+          if [ "$head" != "$SOURCE_REVISION" ]; then
             echo "Superseded by $head"
             exit 0
           fi
@@ -78,20 +139,26 @@ jobs:
             git config user.name 'github-actions[bot]'
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
             git add Lex.html
-            git commit -m "Publish tested Lex alpha from $GITHUB_SHA"
+            git commit -m "Publish tested Lex alpha from $SOURCE_REVISION"
             git push origin HEAD:gh-pages
           fi
-          url="https://town-of-provincetown.github.io/lex/Lex.html?rev=$GITHUB_SHA"
+          url="https://town-of-provincetown.github.io/lex/Lex.html?rev=$SOURCE_REVISION"
           matches() {
             curl -fsSL --max-time 30 "$url&attempt=$1" -o "$RUNNER_TEMP/live.html" &&
               cmp -s Lex.html "$RUNNER_TEMP/live.html"
           }
-          if matches 0; then exit 0; fi
+          if matches 0; then
+            echo "Verified production for $SOURCE_REVISION" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           # GITHUB_TOKEN pushes do not trigger legacy branch-based Pages builds.
           gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
           for attempt in {1..36}; do
             sleep 10
-            if matches "$attempt"; then exit 0; fi
+            if matches "$attempt"; then
+              echo "Verified production for $SOURCE_REVISION" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
           done
           echo "Production did not serve the tested reader" >&2
           exit 1

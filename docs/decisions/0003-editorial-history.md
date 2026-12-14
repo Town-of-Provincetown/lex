@@ -2,6 +2,8 @@
 
 Accepted for the local prototype on December 14, 2026. This extends [Decision 0002](0002-adjacent-groups.md) with typed edits and history. Its source and citation safeguards still apply.
 
+[Decision 0004](0004-repository-editorial-revisions.md) extends private drafts with reviewed publication.
+
 ## Context and options
 
 Editors need to correct reading structure throughout the four editions. Replacing the imported text would break comparison and could change citations. Allowing arbitrary selections could put an exception under a different provision. Saving just the current layout would lose the sequence of decisions.

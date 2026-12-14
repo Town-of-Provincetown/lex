@@ -82,7 +82,7 @@ function structure(){
   else inspect()
  }
  function inspect(){
-  const latest=[...groups].sort((a,b)=>b.id-a.id)[0]
+  const latest=[...groups].filter(g=>g.id>=0).sort((a,b)=>b.id-a.id)[0]
   const formats=[...types].map(([key,name])=>option(key,name,key===(current?.type||format))).join('')
   const items=selectedItems()
   const first=items[0]||anchor
@@ -97,7 +97,7 @@ function structure(){
    <label>Change structural type<select id="format">${formats}</select></label>
    <p role="status" class="validation">Choose another type to preview a change.</p>
    <button class="btn primary" id="group" disabled>Preview change</button>
-   <button class="btn" id="undo">${current.before?'Undo type change':'Undo grouping'}</button><button class="link" id="new">Start another group</button>`:
+   <button class="btn" id="undo">${current.id<0?'Remove from draft':current.before?'Undo type change':'Undo grouping'}</button><button class="link" id="new">Start another group</button>`:
    `<p class="hint">Select adjacent blocks or one heading, note or paragraph. Shift-click the last block to select a range.</p>
    ${shortcuts&&!items.length&&first.owner==='4-2-1'?'<button class="btn" id="all">Select all 8 motions</button>':''}
    <label>Display as<select id="format">${formats}</select></label>
@@ -106,16 +106,17 @@ function structure(){
    ${items.length>1&&error.startsWith('Fill')?'<button class="btn" id="fill">Select everything between</button>':''}
    <button class="btn primary" id="group" ${error?'disabled':''}>Preview grouping</button>`}
    <label>Saved groups · ${groups.size}<select id="saved" ${groups.size?'':'disabled'}><option value="">Choose a group</option>${[...groups].map((g,i)=>option(i,label(g.items[0])+' · '+text(g.items[0]).slice(0,46),g===current)).join('')}</select></label>
-   <h2>Editorial history</h2>
+   <div id="batch"></div><h2>Private draft history</h2>
    <small>${collections[c][1]} · ${edition[c]} · Separate from legislative history</small>
    ${latest&&latest!==current?'<button id="lastEdit" class="btn">Undo last edit</button>':''}
-   <div class="events">${journal.log.slice().reverse().map(({event,change})=>{
+   <div class="events">${journal.log.slice().reverse().map(({event,change},i)=>{
     const before=types.get(change.before?.type)||'Source blocks',after=types.get(change.type)
-    return `<button class="event" data-id="${change.id}"><b>${event.undo!==undefined?'Undo · '+after+' → '+before:(event.legacy?'Imported · ':'')+before+' → '+after}</b>
+    return `<button class="event" data-id="${journal.log.length-1-i}"><b>${event.undo!==undefined?'Undo · '+after+' → '+before:(event.legacy?'Imported · ':'')+before+' → '+after}</b>
     <small>${label(change.items[0])} · ${change.items[0].id} – ${change.items.at(-1).id}</small>
     <small>${new Date(event.time).toLocaleString()}</small></button>`
-   }).join('')||'<small>No edits for this edition.</small>'}</div>
-   <small>${journal.temporary?'Storage unavailable. Changes last until reload.':'Saved only in this browser.'} No legal text is edited or published.</small>`
+   }).join('')||'<small>No private edits for this edition.</small>'}</div>
+   <small>${journal.temporary?'Storage unavailable. Changes last until reload.':'Draft saved in this browser.'} Publishing requires GitHub approval.</small>`
+  batchControls(c,()=>{clear();reflect();inspect()})
   if($('#lastEdit'))$('#lastEdit').onclick=()=>undo(latest)
   for(const button of inspector.querySelectorAll('.event'))button.onclick=()=>{
    const b=journal.log[button.dataset.id].change.items[0]
@@ -155,7 +156,7 @@ function structure(){
   dialog.setAttribute('aria-label','Preview grouping')
   dialog.innerHTML=`<div class="dialogtop"><small>${collections[c][1]} · ${items.length} blocks</small><h2>${types.get(format)+(list?' · § '+listParent(items).num:'')}</h2></div>
    <div class="excerpt"><${tag} class="${list?'motions':format==='group'?'visualgroup':'editorial'}">${items.map(b=>`<${child} data-item>${escapeHTML(text(b))}</${child}>`).join('')}</${tag}></div>
-   <div class="dialogend stack"><div class="checks" role="status">✓ Exact text and order verified</div><div class="row between"><button class="btn" id="back">Back</button><button class="btn primary" id="apply">Apply structure</button></div></div>`
+   <div class="dialogend stack"><div class="checks" role="status">✓ Exact text and order verified</div><div class="row between"><button class="btn" id="back">Back</button><button class="btn primary" id="apply">Apply to draft</button></div></div>`
   document.body.append(dialog)
   dialog.onclose=()=>dialog.remove()
   dialog.showModal()
