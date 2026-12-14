@@ -4,6 +4,12 @@
 
 Lex is an unreviewed web prototype for Provincetown. The [build guide](../prototype/README.md) reproduces it without chat attachments. Use [product vision](PRODUCT_VISION.md) for user goals, [architecture](ARCHITECTURE.md) for the proposed system and [roadmap](../ROADMAP.md) for milestones. The [source register](../research/provincetown/SOURCES.md) and [shellfish pilot](../research/provincetown/SHELLFISH.md) document evidence and assumptions.
 
+## December 14, 2026 · Adjacent groups across collections
+
+[Decision 0002](decisions/0002-adjacent-groups.md) extends the single-example editor to the full reader. Enter Structure from an active passage or browse by collection and topic. A visual group retains its independent links. A list of sibling items can share one citation. Group consecutive provisions starting at General § 4-1-1, Parking § 4-10-1, Harbor § 1-3-16 or Zoning § 5300. Test an intentional gap before confirming.
+
+**Open question** — How should a reviewer reconcile a saved grouping when an imported edition changes? Current storage stays local and checks source identity.
+
 ## December 14, 2026 · Shareable viewer
 
 Reviewers needed a URL that works outside the development session. [Publication 5cdb124](https://github.com/Town-of-Provincetown/lex/commit/5cdb124) serves the portable build of c4a7457 on a dedicated GitHub Pages branch. Check the [viewer](https://town-of-provincetown.github.io/lex/Lex.html) and [Structure deep link](https://town-of-provincetown.github.io/lex/Lex.html#structure) in a fresh browser. The public snapshot embeds unreviewed municipal text. Official publication review and shared editorial state remain open.

@@ -28,9 +28,9 @@ The reader uses automated extraction. Review line joins, superscripts, tables, h
 
 ## Try Structure
 
-Choose **Structure** in the header. Select the eight motions individually or use **Select all 8**. Choose **Group as ordered list**, inspect the preview and choose **Apply structure**. Open **Read grouped provision** to see the parent citation. Return to **Structure** to undo.
+Choose **Structure** while reading to start at the active block, or open the direct Structure link for § 4-2-1. Choose a collection and topic, then check adjacent blocks. Shift-click the last checkbox for a range or check both endpoints and choose **Select everything between**. Use **Visual group** to retain separate citations. **Ordered list** requires children of one provision. Preview, apply and follow the Library link to verify the result. Choose a saved group to undo it.
 
-The test fixture is General By-Laws § 4-2-1 only. Browser storage can be unavailable for local files. If so the operation lasts until reload. To verify the flow run `node src/test-structure.cjs`. See [Decision 0001](../docs/decisions/0001-structure.md).
+Groups are local to this browser. A storage warning means changes last until reload. Run `node src/test-structure.cjs` to test the editor. See [Decision 0002](../docs/decisions/0002-adjacent-groups.md).
 
 ## Public prototype
 

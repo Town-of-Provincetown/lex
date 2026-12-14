@@ -1,94 +1,175 @@
-// The example is bound to one edition and an exact contiguous range in that edition.
-const motionParent=sections.get('g/4-2-1')
-const startMotion=streams.g.indexOf(motionParent)
-const motionItems=Object.freeze(streams.g.slice(startMotion+1,startMotion+9))
-const motionSource=Object.freeze(motionItems.map(b=>Object.freeze([b.id,b.text])))
-const groupingKey='lex:structure:'+edition.g+':g:4-2-1'
-const grouping=JSON.stringify({type:'ol',source:'GENERAL_SOURCE_HASH',children:motionItems.map(b=>b.id)})
-function intact(items){
- return startMotion>=0&&edition.g==='2026-10-05'&&items.length===8&&
-  streams.g[startMotion+9]?.num==='4-2-2'&&items.every((b,i)=>
-   b===streams.g[startMotion+1+i]&&b.owner==='4-2-1'&&!b.num&&
-   b.text.startsWith((i+1)+'. ')&&b.id===motionSource[i][0]&&b.text===motionSource[i][1])
-}
-let grouped=false,temporary=false
-try{grouped=localStorage.getItem(groupingKey)===grouping&&intact(motionItems)}
-catch{temporary=true}
-function saveGroup(value){
- grouped=value
- try{
-  if(value)localStorage.setItem(groupingKey,grouping)
-  else localStorage.removeItem(groupingKey)
- }catch{temporary=true}
-}
-function motionList(start,q='',preview=false){
- return '<ol class="motions" role="list" aria-label="Order of motions">'+motionItems.map(b=>
-  `<li ${preview?'':'class="block" id="block-'+b.id+'"'}>${mark(b.text,b===start?q:'')}</li>`).join('')+'</ol>'
-}
+const editURL=b=>'#structure/'+token(b)
+const example=sections.get('g/4-2-1')
+const editorTab=$('nav a[href="#structure"]')
+editorTab.addEventListener('click',e=>{
+ if(!$('#law')||!activeBlock||e.ctrlKey||e.metaKey||e.shiftKey)return
+ e.preventDefault()
+ location.hash=editURL(activeBlock)
+})
 function structure(){
  syncReader=null
  if(modal.open)modal.close()
  input.value=''
- const valid=intact(motionItems)
- if(!valid){
-  view.innerHTML='<section class="panel pad">The source no longer matches the eight expected motions. Grouping is unavailable until the extraction is reviewed.</section>'
-  return
- }
- let stage=grouped?'applied':'select'
+ const [,key,id]=location.hash.split('/')
+ const c=codes.includes(key)?key:'g',stream=streams[c]
+ let anchor=blocks.get(c+'/'+id)||(!key?example:stream[0])
+ anchor=aliases.get(token(anchor))||anchor
+ if(!positions.has(anchor))anchor=stream[0]
  const selected=new Set()
- const parentURL=address(motionParent)
- function paint(){
-  const choosing=stage==='select',preview=stage==='preview'
-  view.innerHTML=`<div class="editwrap">
-   <div class="crumbs"><a href="#catalog">Library</a> › <a href="${parentURL}">General By-Laws</a> › § 4-2-1</div>
-   <div class="row between"><h1>Structure editor</h1><span class="tag ${grouped?'green':''}">${grouped?'Local grouping applied':'Source text locked'}</span></div>
-   <p class="muted title">Organize the eight motions as one list within § 4-2-1. The wording and sequence stay fixed.</p>
-   <div class="editgrid">
-    <section class="panel pad">
-     <div class="row between"><span class="eyebrow">General By-Laws · ${collections.g[2]}</span><a class="link" href="${parentURL}">View in Library →</a></div>
-     <h2>§ 4-2-1. Order of motions</h2>
-     <p class="lead">${escapeHTML(motionParent.text.replace(/^4-2-1\. Order of motions\. /,''))}</p>
-     ${choosing?`<div class="row between selectbar"><b id="count" role="status"></b><button class="link" id="all">Select all 8</button></div>
-     <fieldset aria-label="Motions">${motionItems.map((b,i)=>`<label><input type="checkbox" value="${i}" ${selected.has(i)?'checked':''}><span>${escapeHTML(b.text)}</span></label>`).join('')}</fieldset>`:
-     `<div class="listpreview"><div class="eyebrow">${preview?'Preview · ':''}Ordered list</div>${motionList(null,'',true)}</div>`}
-    </section>
-    <aside class="panel pad stack">
-     <h2>${choosing?'Selection':preview?'Review grouping':'Grouping applied'}</h2>
-     <div class="row between"><span class="muted">Parent provision</span><b>§ 4-2-1</b></div>
-     <div class="row between"><span class="muted">Structure</span><b>${choosing?'8 text blocks':'1 list · 8 items'}</b></div>
-     <hr>
-     ${choosing?'<p>Select all eight blocks to preview the ordered list. You can select them in any order.</p><button class="btn primary" id="group" disabled>Group as ordered list</button>':
-      '<div class="checks" role="status"></div><p>The eight items share the citation for § 4-2-1.</p>'+(preview?'<button class="btn primary" id="apply">Apply structure</button><button class="btn" id="back">Back to selection</button>':
-      `<a class="btn primary" href="${parentURL}">Read grouped provision →</a><button class="btn" id="undo">Undo grouping</button>`)}
-     <small>${temporary?'Changes last for this tab only.':'Changes stay in this browser.'} This prototype does not publish edits or amend the law.</small>
-    </aside>
-   </div></div>`
-  if(choosing){
-   const boxes=[...view.querySelectorAll('fieldset input')]
-   function count(){
-    $('#count').textContent=selected.size+' of 8 selected'
-    $('#all').textContent=selected.size===8?'Clear selection':'Select all 8'
-    $('#group').disabled=selected.size!==8
-   }
-   boxes.forEach((el,i)=>el.onchange=()=>{if(el.checked)selected.add(i);else selected.delete(i);count()})
-   $('#all').onclick=()=>{const value=selected.size!==8;boxes.forEach(el=>{el.checked=value;el.onchange()})}
-   $('#group').onclick=()=>{if(selected.size===8){stage='preview';paint();$('.listpreview').tabIndex=-1;$('.listpreview').focus({preventScroll:true});scrollTo(0,0)}}
-   count()
-  }else{
-   function verified(){
-    const nodes=[...view.querySelectorAll('.motions li')]
-    return intact(motionItems)&&nodes.length===8&&nodes.every((el,i)=>el.textContent===motionSource[i][1])
-   }
-   $('.checks').textContent=verified()?'✓ Exact text and order verified':'Verification failed. Return to selection.'
-   if(preview){
-    $('#apply').disabled=!verified()
-    $('#apply').onclick=()=>{
-     if(!verified()){$('.checks').textContent='Verification failed. Return to selection.';$('#apply').disabled=true;return}
-     saveGroup(true);stage='applied';paint();$('#undo').focus({preventScroll:true});scrollTo(0,0)
-    }
-    $('#back').onclick=()=>{stage='select';paint();$('#group').focus({preventScroll:true});scrollTo(0,0)}
-   }else $('#undo').onclick=()=>{saveGroup(false);stage='select';selected.clear();paint();$('#all').focus({preventScroll:true});scrollTo(0,0)}
+ let last=null,format='group',current=null
+ const label=b=>b.owner?'§ '+b.owner:titleAt(b.c,b.n)
+ const atTopic=p=>stream.find(b=>b.n>=p)||stream.at(-1)
+ const text=b=>c==='h'&&b.n===55?'MacMillan Pier map':b.text
+ const selectedItems=()=>[...selected].sort((a,b)=>positions.get(a)-positions.get(b))
+ const groups=groupStore.get(c)
+ const option=(value,label,active)=>`<option value="${value}" ${active?'selected':''}>${escapeHTML(label)}</option>`
+ let previousTopic=''
+ view.innerHTML=`<div class="editwrap">
+  <div class="row between"><h1>Structure editor</h1><span class="tag">Source text locked</span></div>
+  <div class="tools">
+   <label>Collection<select id="collection">${codes.map(k=>option(k,collections[k][1],k===c)).join('')}</select></label>
+   <label>Jump to topic<select id="topic">${topics[c].map(([p,name])=>option(p,name,titleAt(c,anchor.n)===name)).join('')}</select></label>
+   <a href="#structure/g/4-2-1" id="example" class="link">Try § 4-2-1 →</a>
+  </div>
+  <div class="editgrid">
+   <section class="panel sourcepane">
+    <div class="row between selbar"><b id="count" role="status">Select adjacent blocks</b><button class="link" id="clear">Clear</button></div>
+    <div class="sourceblocks" role="group" aria-label="Source blocks">${stream.map((b,i)=>{
+     const topic=titleAt(c,b.n)
+     const heading=previousTopic===topic?'':`<h3>${topic}</h3>`
+     previousTopic=topic
+     return heading+`<label class="pick ${b.kind}" data-i="${i}"><input type="checkbox" value="${i}"><span>${escapeHTML(text(b))}</span></label>`
+    }).join('')}</div>
+   </section>
+   <aside class="panel pad stack inspector"></aside>
+  </div></div>`
+ const pane=$('.sourceblocks'),inspector=$('.inspector'),labels=[...pane.querySelectorAll('.pick')]
+ const row=b=>labels[positions.get(b)]
+ const box=b=>row(b).querySelector('input')
+ const jump=b=>{
+  anchor=b
+  pane.scrollTop=Math.max(0,row(b).offsetTop-32)
+  $('#topic').value=topics[c].filter(([p])=>p<=b.n).at(-1)[0]
+  labels.forEach(el=>el.classList.remove('here'))
+  row(b).classList.add('here')
+ }
+ function reflect(){
+  for(const b of stream){
+   const g=groupFor.get(b)
+   const el=row(b)
+   el.classList.toggle('saved',!!g)
+   box(b).disabled=!!g
+   if(g&&g.items[0]===b)el.dataset.group=g.type==='ol'?'Ordered list':'Visual group'
+   else delete el.dataset.group
   }
  }
- paint()
+ function choose(b,on){
+  if(groupFor.has(b))return
+  if(on)selected.add(b);else selected.delete(b)
+  box(b).checked=on
+ }
+ function clear(){
+  for(const b of selected)choose(b,false)
+  last=null;current=null
+ }
+ function showSaved(g){
+  clear();current=g;jump(g.items[0]);inspect()
+ }
+ function inspect(){
+  const items=selectedItems()
+  const first=items[0]||anchor
+  const error=groupError(items,format)
+  const listOK=!!items.length&&!!listParent(items)
+  $('#count').textContent=items.length?items.length+' selected':'Select adjacent blocks'
+  $('#clear').disabled=!items.length&&!current
+  const shortcuts=c==='g'&&!groupFor.has(example)&&!groupFor.has(streams.g[positions.get(example)+1])
+  inspector.innerHTML=`<div class="row between"><h2>${current?'Saved group':'Selection'}</h2><a class="link" id="inlibrary" href="${address(first)}">Library →</a></div>
+   <div class="muted">${escapeHTML(label(first))} · ${collections[c][2]}</div>
+   ${current?`<div class="checks" role="status">${current.type==='ol'?'Ordered list':'Visual group'} · ${current.items.length} blocks</div>
+   <a class="btn primary" href="${address(current.parent||first)}">Read grouped text →</a>
+   <button class="btn" id="undo">Undo grouping</button><button class="link" id="new">Start another group</button>`:
+   `<p class="hint">Check two or more blocks. Shift-click the last block to select a range.</p>
+   ${shortcuts&&!items.length&&first.owner==='4-2-1'?'<button class="btn" id="all">Select all 8 motions</button>':''}
+   <label>Display as<select id="format">${option('group','Visual group',format==='group')}${option('ol','Ordered list',format==='ol')}</select></label>
+   <p class="muted">${format==='group'?'Keep each section and citation intact.':'Keep printed labels and cite the parent provision.'}</p>
+   <p role="status" class="validation">${error||'✓ Adjacent blocks in source order'}</p>
+   ${items.length>1&&error.startsWith('Fill')?'<button class="btn" id="fill">Select everything between</button>':''}
+   <button class="btn primary" id="group" ${error?'disabled':''}>Preview grouping</button>`}
+   <label>Saved groups · ${groups.size}<select id="saved" ${groups.size?'':'disabled'}><option value="">Choose a group</option>${[...groups].map((g,i)=>option(i,label(g.items[0])+' · '+text(g.items[0]).slice(0,46),g===current)).join('')}</select></label>
+   <small>${temporary?'Storage unavailable. Changes last until reload.':'Saved only in this browser.'} No legal text is edited or published.</small>`
+  $('#saved').onchange=e=>{if(e.target.value!=='')showSaved([...groups][+e.target.value])}
+  if(current){
+   $('#undo').onclick=()=>{ungroup(current);clear();reflect();inspect()}
+   $('#new').onclick=()=>{clear();inspect()}
+   return
+  }
+  $('#format').onchange=e=>{format=e.target.value;inspect();$('#format').focus()}
+  if($('#all'))$('#all').onclick=()=>{
+   const motions=stream.slice(positions.get(example)+1,positions.get(example)+9)
+   if(motions.every((b,i)=>b.owner==='4-2-1'&&b.text.startsWith((i+1)+'. '))){
+    motions.forEach(b=>choose(b,true));format='ol';jump(example);inspect()
+   }
+  }
+  if($('#fill'))$('#fill').onclick=()=>{
+   stream.slice(positions.get(first),positions.get(items.at(-1))+1).forEach(b=>choose(b,true))
+   inspect()
+  }
+  $('#group').onclick=()=>preview(items)
+ }
+ function preview(items){
+  if(groupError(items,format))return
+  const list=format==='ol',tag=list?'ol':'div',child=list?'li':'p'
+  const dialog=document.createElement('dialog')
+  dialog.className='groupdialog'
+  dialog.setAttribute('aria-label','Preview grouping')
+  dialog.innerHTML=`<div class="dialogtop"><small>${collections[c][1]} · ${items.length} blocks</small><h2>${list?'Ordered list · § '+listParent(items).num:'Visual group'}</h2></div>
+   <div class="excerpt"><${tag} class="${list?'motions':'visualgroup'}">${items.map(b=>`<${child} data-item>${escapeHTML(text(b))}</${child}>`).join('')}</${tag}></div>
+   <div class="dialogend stack"><div class="checks" role="status">✓ Exact text and order verified</div><div class="row between"><button class="btn" id="back">Back</button><button class="btn primary" id="apply">Apply structure</button></div></div>`
+  document.body.append(dialog)
+  dialog.onclose=()=>dialog.remove()
+  dialog.showModal()
+  function verify(){
+   const nodes=[...dialog.querySelector('.excerpt').firstElementChild.children]
+   const valid=!groupError(items,format)&&nodes.length===items.length&&nodes.every((el,i)=>el.textContent===text(items[i]))
+   if(!valid){dialog.querySelector('.checks').textContent='Verification failed. Review the selection.';$('#apply').disabled=true}
+   return valid
+  }
+  verify()
+  $('#back').onclick=()=>dialog.close()
+  $('#apply').onclick=()=>{
+   if(!verify())return
+   const g=registerGroup(items,format)
+   if(!g)return
+   persist(c);dialog.close();reflect();showSaved(g)
+   $('#undo').focus({preventScroll:true})
+  }
+ }
+ pane.addEventListener('click',e=>{
+  const label=e.target.closest('.pick')
+  if(!label)return
+  const b=stream[+label.dataset.i]
+  if(groupFor.has(b)){e.preventDefault();showSaved(groupFor.get(b));return}
+  if(e.target.tagName!=='INPUT')return
+  current=null
+  const i=positions.get(b)
+  if(e.shiftKey&&last!==null){
+   stream.slice(Math.min(i,last),Math.max(i,last)+1).forEach(x=>choose(x,true))
+  }else choose(b,e.target.checked)
+  last=i;anchor=b
+  if(selected.size===1)format=listParent([b])&&/^\d+[.)] /.test(b.text)?'ol':'group'
+  if(format==='ol'&&!listParent(selectedItems()))format='group'
+  inspect()
+ })
+ $('#clear').onclick=()=>{clear();inspect()}
+ $('#collection').onchange=e=>{location.hash=editURL(streams[e.target.value][0])}
+ $('#topic').onchange=e=>{jump(atTopic(+e.target.value));if(!selected.size){current=null;inspect()}}
+ $('#example').onclick=e=>{
+  if(c!=='g')return
+  e.preventDefault();clear();jump(example)
+  const g=groupFor.get(stream[positions.get(example)+1])
+  if(g)showSaved(g);else inspect()
+ }
+ reflect()
+ const saved=groupFor.get(anchor)||(anchor===example&&groupFor.get(stream[positions.get(example)+1]))
+ if(saved)showSaved(saved);else{jump(anchor);inspect()}
 }

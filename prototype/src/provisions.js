@@ -100,7 +100,8 @@ modal.setAttribute('aria-label','Referenced section')
 document.body.append(modal)
 let trail=[],restore=null,activeBlock=null,activePage='',openCodes=new Set(['g']),lastHash=''
 function previewBlock(b){
- modal.innerHTML=`<div class="dialogtop row between"><div><small>${collections[b.c][1]} · ${collections[b.c][2]}</small><h2>Section ${b.num}</h2></div><button class="btn" autofocus>Close</button></div><div class="excerpt">${sectionBlocks(b).map(x=>grouped&&motionItems.includes(x)?(x===motionItems[0]?motionList(null,'',true):''):blockHTML(x,'',true)).join('')}</div><div class="dialogend row between"><small>Archived text · Unreviewed</small><a class="btn primary" href="${address(b)}">Open in context @arrow-right@</a></div>`
+ modal.innerHTML=`<div class="dialogtop row between"><div><small>${collections[b.c][1]} · ${collections[b.c][2]}</small><h2>Section ${b.num}</h2></div><button class="btn" autofocus>Close</button></div><div class="excerpt">${sectionBlocks(b).map(x=>blockHTML(x,'',true)).join('')}</div><div class="dialogend row between"><small>Archived text · Unreviewed</small><a class="btn primary" href="${address(b)}">Open in context @arrow-right@</a></div>`
+ decorateGroups(modal.querySelector('.excerpt'),sectionBlocks(b))
  modal.querySelector('button').onclick=()=>modal.close()
  modal.querySelector('.dialogend a').onclick=()=>{
   trail.push({label:activeBlock?.num?'§ '+activeBlock.num:activePage,hash:location.hash||'#library',y:scrollY})
