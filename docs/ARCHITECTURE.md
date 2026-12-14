@@ -36,3 +36,5 @@ The prototype derives a local display preference from a pinned edition, parent I
 [Decision 0002](decisions/0002-adjacent-groups.md) extends that model to many disjoint ranges per edition. groups.js validates the original order, exact text and owner for each range. It decorates the rendered blocks after extraction and indexing. A visual group keeps the original citation units. An ordered list uses one validated parent. The edition and SHA-256 of the PDF scope the storage key. Stored block snapshots are checked against the current extraction.
 
 [Decision 0003](decisions/0003-editorial-history.md) adds a local editorial event log. Each type change points to the group revision it replaces. Undo records a reversal and restores the previous revision. The reader replays only consistent histories. Legislative events and imported text remain separate.
+
+[Proposal 0004](decisions/0004-repository-editorial-revisions.md) describes shared editorial revisions, authenticated publication and restoration. Today the deployment pipeline publishes viewer code and embedded editions. Structure edits remain in browser storage.

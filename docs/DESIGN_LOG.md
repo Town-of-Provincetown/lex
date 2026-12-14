@@ -4,6 +4,10 @@
 
 Lex is an unreviewed web prototype for Provincetown. The [build guide](../prototype/README.md) reproduces it without chat attachments. Use [product vision](PRODUCT_VISION.md) for user goals, [architecture](ARCHITECTURE.md) for the proposed system and [roadmap](../ROADMAP.md) for milestones. The [source register](../research/provincetown/SOURCES.md) and [shellfish pilot](../research/provincetown/SHELLFISH.md) document evidence and assumptions.
 
+## December 14, 2026 · Proposed shared editorial history
+
+[Proposal 0004](decisions/0004-repository-editorial-revisions.md) records how to share a clerk’s formatting corrections while preserving the legislative record. Begin with persistent block IDs and source-bound structure files. Test publication and reversal of § 4-2-1 from a second browser. Shared writes are unimplemented. Who approves publication, and how should existing local edits be reconciled?
+
 ## December 14, 2026 · Publish each alpha iteration
 
 Reviewers needed the live viewer to follow the development branch. [Release 04ea697](https://github.com/Town-of-Provincetown/lex/commit/04ea697) published the tested reader from 5b6f9a3. Its public bytes matched the local build. The [alpha workflow](../.github/workflows/alpha.yml) now runs on pushes to design/structure-mode and checks the public file against the tested artifact. Source branches still exclude generated Town content.
