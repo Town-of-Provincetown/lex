@@ -11,7 +11,22 @@ decision() {
   elif [[ $3 == "$2" ]] && compatible "$1" "$2"; then echo restore
   else return 1; fi
 }
+matches_deployment() {
+  jq -e --arg previous "$1" '
+    .[0] | .id != null and .id != $previous and .status == "SUCCESS" and
+    (.meta.serviceManifest |
+      .build.builder == "DOCKERFILE" and .deploy.healthcheckPath == "/readyz" and
+      .deploy.healthcheckTimeout == 60 and .deploy.restartPolicyType == "ON_FAILURE" and
+      .deploy.restartPolicyMaxRetries == 5)
+  ' >/dev/null
+}
+test -s Dockerfile
 if [[ $1 == test ]]; then
+  sample='[{"id":"new","status":"SUCCESS","meta":{"serviceManifest":{"build":{"builder":"DOCKERFILE"},"deploy":{"healthcheckPath":"/readyz","healthcheckTimeout":60,"restartPolicyType":"ON_FAILURE","restartPolicyMaxRetries":5}}}}]'
+  matches_deployment old <<<"$sample"
+  if matches_deployment new <<<"$sample" || matches_deployment old <<<"${sample/DOCKERFILE/RAILPACK}" ||
+     matches_deployment old <<<"${sample/SUCCESS/BUILDING}" || matches_deployment old <<<"${sample/readyz/health}"; then exit 1; fi
+  echo 'Deployment identity, status, Dockerfile and readiness cases passed.'
   tmp=$(mktemp -d)
   trap 'rm -rf "$tmp"' EXIT
   git init -q "$tmp"
@@ -45,13 +60,19 @@ tip() { git ls-remote --exit-code origin "refs/heads/$1" | cut -f1; }
 ready() {
   curl -fsS --max-time 10 "$url/readyz" | jq -er 'select(.ok and .status=="ready" and .collectionsSeeded==4) | .revision | select(type=="string" and test("^[0-9a-f]{40}$"))'
 }
+latest_deployment() {
+  railway deployment list --environment "$stage" --service "$service" --limit 1 --json
+}
 deploy() {
-  printf '%s\n' "$1" > server/release.txt
+  local previous
+  previous=$(latest_deployment | jq -er '.[0].id') || return 1
+  printf '%s\n' "$1" > server/release.txt || return 1
   railway up --ci --service "$service" --environment "$stage" || return 1
   for i in {1..30}; do
-    if [[ $(ready) == "$1" ]]; then return 0; fi
+    if [[ $(ready) == "$1" ]] && latest_deployment | matches_deployment "$previous"; then return 0; fi
     sleep 5
   done
+  echo "::error::Could not verify $stage revision and Railway deployment settings."
   return 1
 }
 hold=refs/tags/production-hold

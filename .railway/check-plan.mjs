@@ -14,11 +14,7 @@ export function checkPlan(plan, stage, service) {
   }
 
   // Railway omits platform defaults on one side of the comparison.
-  function otherSettings(field, settings) {
-    if (field === "build") {
-      const { builder, ...rest } = settings;
-      return rest;
-    }
+  function otherSettings(settings) {
     const { healthcheckPath, healthcheckTimeout, restartPolicyType, restartPolicyMaxRetries, ...rest } = settings;
     return { runtime: "V2", ipv6EgressEnabled: false, useLegacyStacker: false, ...rest };
   }
@@ -26,9 +22,9 @@ export function checkPlan(plan, stage, service) {
   for (const change of set.changes) {
     const { field, before, after } = change;
     if (change.kind !== "resource.update" || change.severity !== "safe" ||
-        change.address !== address || !["build", "deploy"].includes(field) ||
-        !isDeepStrictEqual(otherSettings(field, before), otherSettings(field, after))) {
-      throw new Error("Railway plan exceeds the Lex builder, health check and restart settings");
+        change.address !== address || field !== "deploy" ||
+        !isDeepStrictEqual(otherSettings(before), otherSettings(after))) {
+      throw new Error("Railway plan exceeds the Lex health check and restart settings");
     }
   }
 }

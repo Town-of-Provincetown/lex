@@ -26,7 +26,7 @@ for (const [environment, name] of Object.entries(apps)) {
     assert.deepEqual(config.resources.map(r => r.address), addresses);
     assert.equal(app.source, undefined);
     assert.equal(app.variables, undefined);
-    assert.equal(app.build.builder, "DOCKERFILE");
+    assert.deepEqual(app.build, { buildEnvironment: "V3" });
     assert.deepEqual(app.deploy, {
       healthcheckPath: "/readyz", healthcheckTimeout: 60,
       restartPolicyType: "ON_FAILURE", restartPolicyMaxRetries: 5,
@@ -39,7 +39,7 @@ for (const [environment, name] of Object.entries(apps)) {
     plan.changeSet.changes = [update];
     checkPlan(plan, environment, name);
     for (const override of [
-      { address: "service.Postgres" }, { field: "variables" }, { field: "volumeAttachments" },
+      { address: "service.Postgres" }, { field: "build" }, { field: "variables" }, { field: "volumeAttachments" },
       { kind: "resource.create" }, { severity: "destructive" },
       { after: { ...app.deploy, startCommand: "unexpected" } },
       { after: { ...app.deploy, multiRegionConfig: {} } },

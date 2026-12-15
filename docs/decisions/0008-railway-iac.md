@@ -10,7 +10,9 @@ Accepted December 15, 2026.
 
 Use a named `lex` partial in [railway.ts](../../.railway/railway.ts). Pin the project and match each environment by name and ID. Declare the app, its existing replica placement and the production backup mount. Keep variables unmanaged. Use the Dockerfile, a 60-second `/readyz` health check and five retries on failure.
 
-Run the [plan check](../../.railway/check-plan.mjs) inside each deployment job with its own environment token. Apply the saved plan under the existing release gates. A change to a resource, mount, variable, source or placement outside the permitted app settings stops the release. A configuration deployment may restart the prior revision before the new upload. Production holds cover both operations.
+Use [Railway's Dockerfile detection](https://docs.railway.com/builds/dockerfiles). Explicitly setting `DOCKERFILE` left a perpetual plan difference in development because the service retained `RAILPACK`. Verify the effective builder in each new deployment manifest before promotion.
+
+Run the [plan check](../../.railway/check-plan.mjs) inside each deployment job with its own environment token. Apply the saved plan under the existing release gates. Changes beyond app health checks and restart policy stop the release. A configuration deployment may restart the prior revision before the new upload. Production holds cover both operations.
 
 ## Consequences and verification
 

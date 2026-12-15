@@ -108,7 +108,9 @@ for stage in development staging production; do
 done
 ```
 
-After rollout expect exit 0 for each environment. Exit 2 indicates pending changes. Inspect the plan before proceeding. The [release script](../scripts/railway-release.sh) checks and applies a pinned plan before uploading the tested revision. Only app builder, health check and restart settings may change automatically. Production keeps the existing `lex-volume` mounted at `/data`. Leave service variables in Railway and PostgreSQL outside the `lex` partial. See [Decision 0008](decisions/0008-railway-iac.md).
+After rollout expect exit 0 for each environment. Exit 2 indicates pending changes. Inspect the plan before proceeding. The [release script](../scripts/railway-release.sh) checks and applies a pinned plan before uploading the tested revision. Only app health check and restart settings may change automatically. Production keeps the existing `lex-volume` mounted at `/data`. Leave service variables in Railway and PostgreSQL outside the `lex` partial. See [Decision 0008](decisions/0008-railway-iac.md).
+
+Railway detects the root `Dockerfile`. The stored service builder can read `RAILPACK`. Before promotion, the release script requires a new successful deployment whose manifest shows `DOCKERFILE`, the expected readiness check and the restart policy. The live revision must match the tested commit.
 
 If a plan fails, inspect staged dashboard edits, the active deployment and the live revision. Resolve the cause and re-plan. Leave any production hold in place until the incident is reconciled. Correct settings through development and the same release gates. Never authorize a destructive apply to clear a failed release.
 

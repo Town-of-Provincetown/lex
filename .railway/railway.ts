@@ -18,7 +18,9 @@ export default defineRailway((ctx) => {
     ? volume("lex-volume", { region: "us-east4-eqdc4a", sizeMB: 50000 })
     : undefined;
   const app = service(target.app, {
-    build: { builder: "DOCKERFILE", buildEnvironment: "V3" },
+    // Railway detects the root Dockerfile. CI checks the deployment manifest
+    // because the stored service builder stays RAILPACK.
+    build: { buildEnvironment: "V3" },
     replicas: { "us-east4-eqdc4a": 1 },
     volumeMounts: backups ? { "/data": backups } : undefined,
     deploy: {

@@ -6,7 +6,7 @@ Lex is an unreviewed web prototype for Provincetown. The [build guide](../protot
 
 ## December 15, 2026 · Railway deployment settings
 
-Railway's generated migration omitted the retry limit. The first production preview also proposed detaching the backup volume. [Decision 0008](decisions/0008-railway-iac.md) keeps that mount and checks each plan inside the existing release sequence. The corrected previews showed only app build and deployment changes. Test by rejecting a mount edit, checking for an empty plan after each deploy, and comparing the live revisions and both Pages files with the tested build.
+Railway's generated migration omitted the retry limit. The first production preview also proposed detaching the backup volume. [Decision 0008](decisions/0008-railway-iac.md) keeps that mount and checks each plan inside the existing release sequence. Development exposed a persistent builder difference. Leaving Dockerfile detection to Railway and checking the deployment manifest gave a clean development plan. Staging and production previews showed only health check and retry changes. Test by rejecting a mount edit or wrong builder, checking for an empty plan after each deploy, and comparing the live revisions and both Pages files with the tested build.
 
 **Open question** — If a second environment needs an app backup volume, which retention policy should it use?
 
