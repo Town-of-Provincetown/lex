@@ -1,5 +1,7 @@
 # Working on Lex
 
+Before choosing a branch or editing, read the [Town CI/CD standard](https://github.com/Town-of-Provincetown/.github/blob/production/CI-CD-standard.md) on `production`. State the standard revision, applicable level and release route. Recheck before pushing or merging. Stop the release if the standard is unavailable or conflicts with local instructions.
+
 Start with [the design log](docs/DESIGN_LOG.md) for the current prototype, decisions and open questions. Check the current branch, working tree and recent commits. The [product vision](docs/PRODUCT_VISION.md) describes users and workflows. The [architecture](docs/ARCHITECTURE.md) covers proposed records and responsibilities. The [prototype guide](prototype/README.md) gives build and test commands.
 
 ## Preserve meaning
