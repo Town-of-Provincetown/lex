@@ -1,6 +1,6 @@
 # Lex Operations Guide
 
-This document covers the production and staging infrastructure, identity provider configuration, release topology, backup/restore verification, health alerting, and log redaction policies for Provincetown Lex (`Town-of-Provincetown/lex`).
+This guide covers development, staging and production for Provincetown Lex (`Town-of-Provincetown/lex`).
 
 ---
 
@@ -11,14 +11,17 @@ This document covers the production and staging infrastructure, identity provide
 | Scope | Resource | Identifier / Value | Notes |
 | --- | --- | --- | --- |
 | Workspace | `harbormaster` (account `Provincetown-MA`) | — | Railway team workspace |
-| Project | `lex` | `337a26cc-8d53-40f7-ac12-e93bf1c53d0f` | Hosts `production` and `staging` environments |
+| Project | `lex` | `337a26cc-8d53-40f7-ac12-e93bf1c53d0f` | Pinned in [Railway IaC](../.railway/railway.ts) |
+| Environment (`development`) | `development` | `9d385b53-e12c-4436-a50e-f3d7a65f3cc3` | First release check |
+| Service (`development`) | `lex-development` | `76312b73-4599-4c41-8caf-a56f530a52b8` | Uses `Postgres-development` |
+| Public URL (`development`) | `lex-development` domain | `https://lex-development-development.up.railway.app` | GitHub environment variable `LEX_DEVELOPMENT_URL` |
 | Environment (`production`) | `production` | `7fef1070-6d65-413d-b894-49f68875d969` | Live municipal service |
-| Service (`production`) | `lex` | `9b093310-f7cf-41f2-93d3-e650209e85d5` | Port `3000`, Dockerfile builder (`railway.toml`), `/readyz` healthcheck |
+| Service (`production`) | `lex` | `9b093310-f7cf-41f2-93d3-e650209e85d5` | Port `3000`, Dockerfile builder, `/readyz` health check |
 | Public URL (`production`) | `lex` domain | `https://lex-production-c2d88c83.up.railway.app` | Canonical `LEX_ORIGIN` for production |
 | Volume (`production`) | `lex-volume` | Mounted at `/data` | Stores daily/weekly DB backups under `/data/backups` |
 | Database (`production`) | `Postgres` | PostgreSQL 18 service in `production` | Connected via `DATABASE_URL` |
 | Environment (`staging`) | `staging` | `10bb5baf-d520-42c9-8c5d-4ec301bc46bd` | Pre-production integration & rehearsal |
-| Service (`staging`) | `lex-staging` | `f783798e-73e1-49ef-8361-89543d253269` | Port `3000`, Dockerfile builder (`railway.toml`) |
+| Service (`staging`) | `lex-staging` | `f783798e-73e1-49ef-8361-89543d253269` | Port `3000`, Dockerfile builder, `/readyz` health check |
 | Public URL (`staging`) | `lex-staging` domain | `https://lex-staging-staging.up.railway.app` | Canonical `LEX_ORIGIN` for staging |
 | Database (`staging`) | `Postgres-staging` | PostgreSQL 18 service in `staging` | Isolated PostgreSQL 18 instance for staging |
 
@@ -90,8 +93,24 @@ Lex uses a **built-in local email/password identity provider** as its primary au
 
 - **GitHub Pages** uses GitHub Actions. Allow the `production` branch in the `github-pages` environment. The workflow checks the CI result, production branch tip and running revision before publishing changes. Manual runs only republish identical bytes. Check the SHA-256 digests at the site root and `/lex/Lex.html` against the build.
 - **Editorial review** stays in Lex at `#publish`. The manual `editorial.yml` workflow is retired and removed.
-- **CI deploy gating:** Un-gated Railway branch auto-deploy should remain disabled (or Wait-for-CI enabled) so `deploy-staging` and `deploy-production` in `.github/workflows/ci.yml` only run after all reader, DB, API, E2E, and backup-verify checks pass.
+- **Railway releases** run only through [Lex CI & Deploy](../.github/workflows/ci.yml). Leave GitHub source auto-deploy disconnected. Use the matching environment's `RAILWAY_TOKEN` in each of `lex-development`, `lex-staging` and `lex-production`.
 - **Static build isolation:** `prototype/src/build.py` reads only `prototype/src/` and `jurisdictions/provincetown/`. Private drafts, `decision_note`, `certification_note`, user accounts, M2 POST 555 CMR 3.00 baselines/amendments/exports, and PostgreSQL state are never included in the Pages artifact, `jurisdictions/provincetown/`, or public caches (`/api/*` sends `Cache-Control: no-store, private` and `Vary: Cookie`, except anonymous `GET /api/public/history` which serves `Cache-Control: public, max-age=30, must-revalidate` with private fields stripped).
+
+### Preview Railway configuration
+
+Use Node 22.18+ and Railway CLI 5.89.1 in the Lex checkout. Use your signed-in CLI for the three previews. A project token can inspect only its own environment.
+
+```bash
+npm ci --prefix .railway --ignore-scripts
+node --experimental-strip-types --test .railway/railway.test.mjs
+for stage in development staging production; do
+  railway config plan --project 337a26cc-8d53-40f7-ac12-e93bf1c53d0f --environment "$stage" --detailed-exit-code
+done
+```
+
+After rollout expect exit 0 for each environment. Exit 2 indicates pending changes. Inspect the plan before proceeding. The [release script](../scripts/railway-release.sh) checks and applies a pinned plan before uploading the tested revision. Only app builder, health check and restart settings may change automatically. Production keeps the existing `lex-volume` mounted at `/data`. Leave service variables in Railway and PostgreSQL outside the `lex` partial. See [Decision 0008](decisions/0008-railway-iac.md).
+
+If a plan fails, inspect staged dashboard edits, the active deployment and the live revision. Resolve the cause and re-plan. Leave any production hold in place until the incident is reconciled. Correct settings through development and the same release gates. Never authorize a destructive apply to clear a failed release.
 
 ---
 

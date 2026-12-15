@@ -1,4 +1,5 @@
 node_modules
+.railway
 .env
 .env.*
 prototype/*.pdf

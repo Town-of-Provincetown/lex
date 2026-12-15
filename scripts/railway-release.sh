@@ -59,6 +59,8 @@ test "$(tip development)" = "$GITHUB_SHA"
 base=$(tip "$stage")
 git merge-base --is-ancestor "$base" "$GITHUB_SHA"
 if [[ $stage != production ]]; then
+  node --experimental-strip-types .railway/apply.mjs "$stage" "$service"
+  test "$(tip development)" = "$GITHUB_SHA"
   deploy "$GITHUB_SHA"
   test "$(tip development)" = "$GITHUB_SHA"
   if [[ $stage == staging ]]; then git push origin "$GITHUB_SHA:refs/heads/staging"; fi
@@ -68,6 +70,11 @@ test "$(tip staging)" = "$GITHUB_SHA"
 test -z "$(git ls-remote origin "$hold")"
 test "$(ready)" = "$base"
 git push origin "$GITHUB_SHA:$hold"
+node --experimental-strip-types .railway/apply.mjs "$stage" "$service"
+test "$(tip development)" = "$GITHUB_SHA"
+test "$(tip staging)" = "$GITHUB_SHA"
+test "$(tip production)" = "$base"
+test "$(ready)" = "$base"
 if deploy "$GITHUB_SHA" && test "$(tip development)" = "$GITHUB_SHA" && git push origin "$GITHUB_SHA:refs/heads/production"; then
   git push --force-with-lease="$hold:$GITHUB_SHA" origin ":$hold"
   exit 0

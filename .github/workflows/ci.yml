@@ -91,7 +91,11 @@ jobs:
           node --check scripts/backup-scheduler.js
           ./scripts/verify-backup-restore.sh
 
-      - run: bash scripts/railway-release.sh test
+      - name: Check Railway targets, plans and recovery decisions
+        run: |
+          npm ci --prefix .railway --ignore-scripts
+          node --experimental-strip-types --test .railway/railway.test.mjs
+          bash scripts/railway-release.sh test
 
   deploy-development:
     needs: reader-and-server-tests
@@ -105,7 +109,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - run: npm install -g @railway/cli
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Railway tooling
+        run: |
+          npm ci --prefix .railway --ignore-scripts
+          npm install -g @railway/cli@5.89.1
       - run: bash scripts/railway-release.sh development
         env:
           RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
@@ -123,7 +133,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - run: npm install -g @railway/cli
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Railway tooling
+        run: |
+          npm ci --prefix .railway --ignore-scripts
+          npm install -g @railway/cli@5.89.1
       - run: bash scripts/railway-release.sh staging
         env:
           RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
@@ -141,7 +157,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - run: npm install -g @railway/cli
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Railway tooling
+        run: |
+          npm ci --prefix .railway --ignore-scripts
+          npm install -g @railway/cli@5.89.1
       - run: bash scripts/railway-release.sh production
         env:
           RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}

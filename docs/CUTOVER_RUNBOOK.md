@@ -28,9 +28,8 @@ Verify every item before promoting to `production`:
 
 Execute on `staging` prior to production cutover:
 
-1. **Deploy & Readiness:**
+1. **Deploy and check readiness.** Follow the staging job in [Lex CI & Deploy](../.github/workflows/ci.yml). It applies the [checked Railway plan](OPERATIONS.md#preview-railway-configuration) before the upload. Compare the live revision with the tested commit.
    ```bash
-   railway up --ci --service lex-staging --environment staging
    curl -fsS https://lex-staging-staging.up.railway.app/healthz
    curl -fsS https://lex-staging-staging.up.railway.app/readyz
    ```

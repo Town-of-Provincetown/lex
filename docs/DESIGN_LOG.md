@@ -4,6 +4,12 @@
 
 Lex is an unreviewed web prototype for Provincetown. The [build guide](../prototype/README.md) reproduces it without chat attachments. Use [product vision](PRODUCT_VISION.md) for user goals, [architecture](ARCHITECTURE.md) for the proposed system and [roadmap](../ROADMAP.md) for milestones. The [source register](../research/provincetown/SOURCES.md) and [shellfish pilot](../research/provincetown/SHELLFISH.md) document evidence and assumptions.
 
+## December 15, 2026 · Railway deployment settings
+
+Railway's generated migration omitted the retry limit. The first production preview also proposed detaching the backup volume. [Decision 0008](decisions/0008-railway-iac.md) keeps that mount and checks each plan inside the existing release sequence. The corrected previews showed only app build and deployment changes. Test by rejecting a mount edit, checking for an empty plan after each deploy, and comparing the live revisions and both Pages files with the tested build.
+
+**Open question** — If a second environment needs an app backup volume, which retention policy should it use?
+
 ## December 15, 2026 · Three source branches and an Actions-based reader
 
 The repository had two names for the same production code and a fourth publishing branch. [Decision 0007](decisions/0007-production-and-pages.md) makes `production` the default and keeps the generated reader in a Pages artifact. The original reader and the build from the pinned sources have the same SHA-256 digest. Verify both public files after deployment and try a direct citation with a query and fragment. When will the scoped Railway credentials and initial verified production revision be available for the next automatic release?
