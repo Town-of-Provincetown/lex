@@ -58,22 +58,39 @@ def site(url):
 
 
 def entries(sha):
-    return {e["path"]: e["sha"] for e in api("git/trees/" + sha)["tree"]}
+    result = api("git/trees/" + sha)
+    require(not result["truncated"], "Incomplete top-level tree")
+    return {e["path"]: (e["mode"], e["sha"]) for e in result["tree"]}
+
+
+def verified_base(revision, name, parent):
+    # GitHub rewrites the details URL for checks issued by Actions. Use the
+    # external ID to bind the exact release run and previous branch tip.
+    checks = api("commits/" + revision + "/check-runs?per_page=100")["check_runs"]
+    matches = set()
+    for check in checks:
+        if (check["app"]["id"] != 15368 or check["name"] != name
+                or check["conclusion"] != "success"):
+            continue
+        match = re.fullmatch(re.escape(parent) + r":([0-9a-f]{40})", check.get("external_id") or "")
+        if match:
+            matches.add(match.group(1))
+    require(len(matches) == 1, "Expected one verified base from this run")
+    return matches.pop()
 
 
 def verify_tools(stage, parent, candidate, base, revision):
     require(tip("alpha-pending/" + parent + "/" + stage) == revision, "Wrong pending commit")
-    require(api("git/commits/" + revision)["parents"][0]["sha"] == base, "Unexpected parent")
+    parents = api("git/commits/" + revision)["parents"]
+    require([p["sha"] for p in parents] == [base], "Unexpected parent")
     before, source = entries(base), entries(candidate)
     staged = entries(tip("staging")) if stage == "production" else source
     for tool in ("bid-manager", "lex-lean", "bigboard"):
         require(staged[tool] == source[tool], "Staging differs for " + tool)
         before[tool] = source[tool]
     require(before == entries(revision), "Unexpected paths in Tools promotion")
-    checks = api("commits/" + revision + "/check-runs")["check_runs"]
-    require(any(c["app"]["slug"] == "github-actions" and c["name"] == "Tools verified " + stage
-                and c["conclusion"] == "success" and c["details_url"].endswith("/runs/" + parent)
-                for c in checks), "Missing scoped Tools verification")
+    require(verified_base(revision, "Tools verified " + stage, parent) == base,
+            "Wrong base for the verified tool update")
 
 
 def verify_recovery(repo, parent, failed, restored):
@@ -82,11 +99,7 @@ def verify_recovery(repo, parent, failed, restored):
     commit = api("git/commits/" + restored)
     require([p["sha"] for p in commit["parents"]] == [failed], "Unexpected recovery parent")
     # The initial production check records the known previous revision.
-    checks = api("commits/" + failed + "/check-runs")["check_runs"]
-    prior = next((c["external_id"] for c in checks if c["app"]["slug"] == "github-actions"
-                  and c["name"] == "Town verified production" and c["conclusion"] == "success"
-                  and c["details_url"].endswith("/runs/" + parent)), None)
-    require(prior and re.fullmatch("[0-9a-f]{40}", prior), "Missing prior verification")
+    prior = verified_base(failed, "Town verified production", parent)
     original = api("git/commits/" + prior)["tree"]["sha"]
     if repo == "macmillan":
         require(original == commit["tree"]["sha"], "Wrong recovery tree")
@@ -175,7 +188,7 @@ def main():
     if sys.argv[1] == "advance":
         if repo != "tools":
             api("check-runs", "POST", {"name": "Town verified " + stage, "head_sha": revision,
-                "status": "completed", "conclusion": "success", "external_id": base,
+                "status": "completed", "conclusion": "success", "external_id": parent + ":" + base,
                 "details_url": run["html_url"]})
         require(tip(stage) == base, "Target changed before promotion")
         result = api("git/refs/heads/" + stage, "PATCH", {"sha": revision, "force": False}, app=True)
