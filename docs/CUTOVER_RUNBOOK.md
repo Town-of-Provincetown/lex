@@ -8,7 +8,7 @@ This runbook defines the pre-cutover checks, staging rehearsal, production cutov
 
 Verify every item before promoting to `production`:
 
-1. **CI Green:** Latest commit passed `.github/workflows/ci.yml` (`reader-and-server-tests`: `build:reader`, `test:reader` all 6 suites + `publish.cjs --verify`, `db:migrate`, `db:seed`, `npm test`, `npm run test:e2e`, and `verify-backup-restore.sh`) and `.github/workflows/alpha.yml` (on `design/structure-mode`), and `tests/smoke/m3-workflow-parity.test.js` confirms `.github/workflows/editorial.yml` is retired (`permissions: contents: read`, no `alpha.yml` `workflow_call`).
+1. **CI checks** must pass on the candidate revision of `development`. The `reader-and-server-tests` job checks both readers, migrations, seeds, API, browser workflows, backup and restore. Confirm `editorial.yml` remains retired and review is handled in Lex at `#publish`.
 2. **Railway Provisioning & Isolation (`docs/OPERATIONS.md`):**
    - `staging`: `lex-staging` + `Postgres-staging` healthy.
    - `production`: `lex` (`9b093310-f7cf-41f2-93d3-e650209e85d5`) + `Postgres` + `lex-volume` mounted at `/data`.
@@ -56,30 +56,20 @@ Execute on `staging` prior to production cutover:
 
 ## 3. Production Cutover Steps
 
-1. **Promote Verified Code to `main`:**
-   - Fast-forward or merge verified changes into `main` and push `main` to `origin`.
-   - Confirm `.github/workflows/editorial.yml` is retired (`permissions: contents: read` only, no `alpha.yml` `workflow_call`) — manual JSON batch dispatch is permanently replaced by in-app Lex `#publish`.
-2. **Deploy Production Container:**
-   - `.github/workflows/ci.yml` (`deploy-production`) runs automatically after `reader-and-server-tests` passes on `main`, executing:
-     ```bash
-     railway up --ci --service lex --environment production
-     ```
-   - Alternatively, for operator-supervised cutover with `RAILWAY_TOKEN` configured:
-     ```bash
-     railway up --ci --service lex --environment production
-     ```
+1. **Verify staging** by comparing its `/readyz` revision and branch tip with the tested `development` commit. Confirm the current production server reports the existing `production` branch tip before rollout. If the server has no revision evidence, establish the initial baseline with an operator before attempting automatic promotion.
+2. **Monitor the production job** in `.github/workflows/ci.yml`. It checks the staging revision, creates the production hold, deploys the tested commit and verifies the running revision before advancing `production`. Investigate any remaining hold before another rollout.
 3. **Verify Startup, Orphan Recovery & Readiness:**
    - Container entrypoint runs `node server/db/migrate.js && node server/seed/seed.js && exec node server/index.js`.
    - On startup, `server/index.js` executes `recoverOrphanedJobs`, `ensureEffectiveEditionsActivated`, and `syncPublicReaderOnBoot` before accepting HTTP traffic.
    - Confirm `https://lex-production-c2d88c83.up.railway.app/readyz` returns `200 OK` with `migrationVersion >= 3`, `collectionsSeeded === 4`, and `sourceEditions >= 4`.
 4. **Verify Static Public Fallback Remains Independent:**
-   - Confirm `https://town-of-provincetown.github.io/lex/Lex.html` still returns `200 OK` and continues serving public read-only traffic without error.
+   - Check the `Deploy Lex alpha` run for this production commit. It verifies the public reader at `https://town-of-provincetown.github.io/lex/Lex.html` and the root redirect against the tested artifact. Open a deep link to confirm navigation.
 
 ---
 
 ## 4. Production Live Smoke Verification
 
-**Strict Isolation Rule:** Live production smoke tests must remain **read-only / non-mutating** and never publish test drafts, private review/certification notes, or M2 POST 555 CMR 3.00 baselines, amendment drafts, or DOCX exports into `jurisdictions/provincetown/`, `gh-pages`, or live production editions:
+**Strict Isolation Rule:** Live production smoke tests must remain **read-only / non-mutating** and never publish test drafts, private review/certification notes, or M2 POST 555 CMR 3.00 baselines, amendment drafts, or DOCX exports into `jurisdictions/provincetown/`, the Pages artifact, or live production editions:
 
 1. **Health, Capabilities & Headers:**
    - `GET https://lex-production-c2d88c83.up.railway.app/healthz` -> `200 OK`
@@ -117,12 +107,12 @@ Because Lex database migrations are forward-only and backward-compatible, **do n
    railway run --service lex --environment production -- ./scripts/backup-db.sh
    ```
 3. **Rollback Container Deployment:**
-   - In Railway (`lex` production service -> **Deployments**), click **Redeploy** on the previous healthy deployment (or revert the regression commit on `main` and push to trigger CI `deploy-production`).
+   - Review schema and data compatibility before restoring a previous server. For a forward fix, revert the regression on `development` and verify it through the same staging and production jobs.
 4. **Verify Health & Reader Sync:**
    - Probe `https://lex-production-c2d88c83.up.railway.app/readyz` -> `200 OK`.
    - `syncPublicReaderOnBoot` automatically reconciles `index.html` and `Lex.html` with PostgreSQL `public_editions` / `published_head_sha` on startup.
 5. **Public Reader Continuity:**
-   - Throughout any Railway rollback or maintenance window, `https://town-of-provincetown.github.io/lex/Lex.html` on `gh-pages` continues serving the static public code reader uninterrupted.
+   - Throughout any Railway rollback or maintenance window, `https://town-of-provincetown.github.io/lex/Lex.html` on GitHub Pages continues serving the static public code reader uninterrupted.
 
 ### Scenario C: Database Corruption Emergency Restore
 Only execute a database restore if destructive data corruption occurred (this rolls back DB state to the chosen dump timestamp):

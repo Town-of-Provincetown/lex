@@ -38,7 +38,6 @@ function loadConfig(env = process.env) {
   }
 
   const githubRepo = (env.GITHUB_REPO || '').trim();
-  const githubBranch = (env.GITHUB_BRANCH || 'main').trim() || 'main';
   const githubAppId = (env.GITHUB_APP_ID || '').trim();
   const githubAppPrivateKey = (env.GITHUB_APP_PRIVATE_KEY || '').trim();
   const githubInstallationId = (env.GITHUB_INSTALLATION_ID || '').trim();
@@ -60,6 +59,10 @@ function loadConfig(env = process.env) {
     else if (hasLocalGitCreds) publishMode = 'local_git';
     else publishMode = 'disabled';
   }
+
+  // Volume-backed Git archives have their own existing branch history.
+  const defaultBranch = publishMode === 'local_git' ? 'main' : 'production';
+  const githubBranch = (env.GITHUB_BRANCH || '').trim() || defaultBranch;
 
   const publishConfigured =
     (publishMode === 'github_app' && hasGithubAppCreds) ||

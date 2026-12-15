@@ -2,6 +2,8 @@
 
 Accepted for the alpha on December 14, 2026. [Decision 0003](0003-editorial-history.md) describes private browser-local edits. The alpha workflow publishes application builds. This decision adds publication of reviewed structural edits.
 
+[Decision 0005](0005-publication-authority-and-archive.md) supersedes the manual approval process. [Decision 0007](0007-production-and-pages.md) supersedes the branch and deployment instructions.
+
 ## Why
 
 A clerk grouping the eight motions under General By-Laws § 4-2-1 should be able to publish one list for all readers. The printed numbers, words, order, parent citation, adoption record and effective date must survive unchanged. A presentation change can still affect apparent scope and deserves review.

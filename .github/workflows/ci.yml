@@ -146,12 +146,3 @@ jobs:
         env:
           RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
           LEX_DEVELOPMENT_URL: ${{ vars.LEX_DEVELOPMENT_URL }}
-  reader:
-    needs: deploy-production
-    permissions:
-      contents: write
-      pages: write
-    uses: ./.github/workflows/alpha.yml
-    with:
-      batch: ''
-      approved: false

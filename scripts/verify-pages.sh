@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Check the root URL as well as the portable reader so deep links survive publication.
+site=https://town-of-provincetown.github.io/lex
+attempts=${1:-1}
+matches() {
+  local url="$site/$1?rev=$GITHUB_SHA&run=$GITHUB_RUN_ID&attempt=$attempt"
+  local digest
+  digest=$(curl -fsSL --max-time 20 "$url" | sha256sum) || return 1
+  [[ ${digest%% *} == "$2" ]]
+}
+
+for ((attempt=1; attempt<=attempts; attempt++)); do
+  if matches '' "$REDIRECT_SHA" && matches Lex.html "$READER_SHA"; then
+    echo "Verified both public files against the build of $GITHUB_SHA"
+    exit 0
+  fi
+  if (( attempt < attempts )); then sleep 10; fi
+done
+echo 'The public redirect or reader differs from the tested build.' >&2
+exit 1

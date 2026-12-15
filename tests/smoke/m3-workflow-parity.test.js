@@ -12,14 +12,7 @@ function readRepoFile(relPath) {
 }
 
 test('M3 workflow parity (#19): manual editorial.yml workflow is retired cleanly without breaking ci.yml or alpha.yml', () => {
-  const editorial = readRepoFile('.github/workflows/editorial.yml');
-  assert.match(editorial, /retired/i, 'editorial.yml must include an explicit retirement notice');
-  assert.match(editorial, /#publish/, 'editorial.yml retirement notice must point to in-app Lex #publish');
-  assert.match(editorial, /permissions:\s*\n\s*contents:\s*read/, 'editorial.yml must have contents: read permissions');
-  assert.doesNotMatch(editorial, /contents:\s*write/, 'editorial.yml must not retain contents: write');
-  assert.doesNotMatch(editorial, /pages:\s*write/, 'editorial.yml must not retain pages: write');
-  assert.doesNotMatch(editorial, /workflow_call/, 'editorial.yml must not call alpha.yml via workflow_call');
-  assert.doesNotMatch(editorial, /uses:\s*.*alpha\.yml/, 'editorial.yml must not reference alpha.yml');
+  assert.equal(fs.existsSync(path.join(ROOT_DIR, '.github/workflows/editorial.yml')), false);
 
   const ci = readRepoFile('.github/workflows/ci.yml');
   assert.match(ci, /name:\s*Lex CI & Deploy/);
@@ -32,12 +25,27 @@ test('M3 workflow parity (#19): manual editorial.yml workflow is retired cleanly
   const alpha = readRepoFile('.github/workflows/alpha.yml');
   assert.match(alpha, /name:\s*Deploy Lex alpha/);
   assert.match(ci, /branches:\s*\[development\]/);
-  assert.match(ci, /needs: deploy-production/);
+  assert.match(ci, /deploy-production:\s+needs: deploy-staging/);
+  assert.match(alpha, /workflow_run:[\s\S]*workflows: \[Lex CI & Deploy\][\s\S]*branches: \[development\]/);
+  assert.match(alpha, /workflow_run\.conclusion == 'success'/);
+  assert.match(alpha, /workflow_run\.head_sha == github\.sha/);
   assert.match(alpha, /refs\/heads\/production/);
+  assert.match(alpha, /\.revision == \$sha/);
+  assert.match(alpha, /workflow_dispatch \]\]; then\s+bash scripts\/verify-pages\.sh 1/);
+  assert.match(alpha, /actions\/upload-pages-artifact@/);
+  assert.match(alpha, /actions\/deploy-pages@/);
+  assert.match(alpha, /id-token: write/);
+  assert.match(alpha, /bash scripts\/verify-pages\.sh 36/);
+  assert.doesNotMatch(alpha, /gh-pages|design\/structure-mode|contents: write|git push/);
   assert.doesNotMatch(alpha, /^  push:/m);
   assert.match(alpha, /test-shared/);
   assert.match(alpha, /publish\.cjs --verify/);
   assert.doesNotMatch(alpha, /editorial\.yml/);
+});
+
+test('Pages root preserves reader search parameters and deep links', () => {
+  const redirect = readRepoFile('prototype/src/pages-index.html');
+  assert.match(redirect, /location\.replace\('Lex\.html'\+location\.search\+location\.hash\)/);
 });
 
 test('M3 reader artifacts (#18, #19): built Lex.html and index.html contain zero JSON handoff or GitHub approval strings', () => {

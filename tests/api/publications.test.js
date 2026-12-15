@@ -167,7 +167,7 @@ function createMockGithubServer({ expectedAppId, publicKeyPem, initialHeadSha })
         return send(401, { message: 'Unauthorized' });
       }
 
-      if (req.method === 'GET' && req.url === '/repos/Town-of-Provincetown/lex/git/ref/heads/main') {
+      if (req.method === 'GET' && req.url === '/repos/Town-of-Provincetown/lex/git/ref/heads/production') {
         return send(200, { object: { sha: state.headSha } });
       }
 
@@ -190,7 +190,7 @@ function createMockGithubServer({ expectedAppId, publicKeyPem, initialHeadSha })
         return send(201, { sha: commitSha });
       }
 
-      if (req.method === 'PATCH' && req.url === '/repos/Town-of-Provincetown/lex/git/refs/heads/main') {
+      if (req.method === 'PATCH' && req.url === '/repos/Town-of-Provincetown/lex/git/refs/heads/production') {
         state.refPatchRequests.push(jsonBody);
         if (jsonBody.force !== false) {
           return send(422, { message: 'Force updates prohibited' });
@@ -234,6 +234,7 @@ test('config publish mode resolution and disabled capabilities guard', () => {
   });
   assert.equal(localCfg.publish.mode, 'local_git');
   assert.equal(localCfg.publish.configured, true);
+  assert.equal(localCfg.publish.githubBranch, 'main');
 
   const tokenCfg = loadConfig({
     NODE_ENV: 'test',
@@ -242,6 +243,7 @@ test('config publish mode resolution and disabled capabilities guard', () => {
     LEX_PUBLISH_GIT_DIR: '/tmp/lex-bare.git',
   });
   assert.equal(tokenCfg.publish.mode, 'github_token');
+  assert.equal(tokenCfg.publish.githubBranch, 'production');
 
   const appCfg = loadConfig({
     NODE_ENV: 'test',
@@ -252,6 +254,8 @@ test('config publish mode resolution and disabled capabilities guard', () => {
     LEX_GITHUB_TOKEN: 'ghp_test_token',
   });
   assert.equal(appCfg.publish.mode, 'github_app');
+  assert.equal(appCfg.publish.githubBranch, 'production');
+  assert.equal(loadConfig({ GITHUB_BRANCH: ' staging ' }).publish.githubBranch, 'staging');
 
   assert.throws(
     () => loadConfig({ NODE_ENV: 'test', LEX_PUBLISH_MODE: 'bogus_mode' }),
