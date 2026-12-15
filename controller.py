@@ -63,20 +63,25 @@ def entries(sha):
     return {e["path"]: (e["mode"], e["sha"]) for e in result["tree"]}
 
 
-def verified_base(revision, name, parent):
+def verified_base(revision, name, parent, attempts=1):
     # GitHub rewrites the details URL for checks issued by Actions. Use the
     # external ID to bind the exact release run and previous branch tip.
-    checks = api("commits/" + revision + "/check-runs?per_page=100")["check_runs"]
-    matches = set()
-    for check in checks:
-        if (check["app"]["id"] != 15368 or check["name"] != name
-                or check["conclusion"] != "success"):
-            continue
-        match = re.fullmatch(re.escape(parent) + r":([0-9a-f]{40})", check.get("external_id") or "")
-        if match:
-            matches.add(match.group(1))
-    require(len(matches) == 1, "Expected one verified base from this run")
-    return matches.pop()
+    for attempt in range(attempts):
+        if attempt:
+            time.sleep(2)
+        checks = api("commits/" + revision + "/check-runs?per_page=100")["check_runs"]
+        matches = set()
+        for check in checks:
+            if check["app"]["id"] != 15368 or check["name"] != name:
+                continue
+            match = re.fullmatch(re.escape(parent) + r":([0-9a-f]{40})", check.get("external_id") or "")
+            if match:
+                require(check["conclusion"] == "success", "Verification did not pass")
+                matches.add(match.group(1))
+        require(len(matches) <= 1, "Ambiguous verification")
+        if matches:
+            return matches.pop()
+    raise SystemExit("Expected a verified base from this run")
 
 
 def verify_tools(stage, parent, candidate, base, revision):
@@ -89,7 +94,7 @@ def verify_tools(stage, parent, candidate, base, revision):
         require(staged[tool] == source[tool], "Staging differs for " + tool)
         before[tool] = source[tool]
     require(before == entries(revision), "Unexpected paths in Tools promotion")
-    require(verified_base(revision, "Tools verified " + stage, parent) == base,
+    require(verified_base(revision, "Tools verified " + stage, parent, attempts=8) == base,
             "Wrong base for the verified tool update")
 
 
@@ -190,6 +195,18 @@ def main():
             api("check-runs", "POST", {"name": "Town verified " + stage, "head_sha": revision,
                 "status": "completed", "conclusion": "success", "external_id": parent + ":" + base,
                 "details_url": run["html_url"]})
+            # Rules can lag a successful check creation. Let the status
+            # propagate and read it back before the single fast-forward.
+            time.sleep(3)
+            require(verified_base(revision, "Town verified " + stage, parent, attempts=10) == base,
+                    "Published check is for another base")
+        if target != "recover":
+            require(tip("development") == candidate, "Development changed during verification")
+            if stage == "production" and repo != "tools":
+                require(tip("staging") == candidate, "Staging changed during verification")
+        if stage == "production":
+            require(api("git/ref/tags/production-hold")["object"]["sha"] == candidate, "Hold changed")
+        require(api("actions/runs/" + parent)["status"] == "in_progress", "Release has stopped")
         require(tip(stage) == base, "Target changed before promotion")
         result = api("git/refs/heads/" + stage, "PATCH", {"sha": revision, "force": False}, app=True)
         require(result["object"]["sha"] == revision, "Unexpected ref update response")
