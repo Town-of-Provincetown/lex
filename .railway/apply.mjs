@@ -9,15 +9,18 @@ const [stage, service] = process.argv.slice(2);
 if (!process.env.RAILWAY_TOKEN) throw new Error("Missing environment-scoped Railway token");
 const dir = mkdtempSync(join(tmpdir(), "lex-plan-"));
 const file = join(dir, "plan.json");
+// The SDK runs "$_ --version" during evaluation. execFileSync inherits
+// the shell's last executable (node), unlike a direct Railway invocation.
+const cliEnv = { ...process.env, _: "railway" };
 
 function railway(...args) {
-  execFileSync("railway", args, { stdio: "inherit" });
+  execFileSync("railway", args, { env: cliEnv, stdio: "inherit" });
 }
 
 // Keep raw CLI responses (including deployment metadata) out of job logs.
 function query(...args) {
   try {
-    return JSON.parse(execFileSync("railway", args, { stdio: ["ignore", "pipe", "inherit"] }));
+    return JSON.parse(execFileSync("railway", args, { env: cliEnv, stdio: ["ignore", "pipe", "inherit"] }));
   } catch {
     throw new Error("Railway " + args[0] + " did not return a successful JSON response");
   }
