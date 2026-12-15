@@ -84,6 +84,7 @@ test('smoke HTTP routes: healthz, readyz, static assets, traversal rejection, AP
       assert.deepEqual(await ready.json(), {
         ok: true,
         status: 'ready',
+        revision: process.env.LEX_TEST_RELEASE || null,
         migrationVersion: 3,
         sourceEditions: 4,
         collectionsSeeded: 4,
@@ -99,6 +100,7 @@ test('smoke HTTP routes: healthz, readyz, static assets, traversal rejection, AP
       assert.deepEqual(await readyMulti.json(), {
         ok: true,
         status: 'ready',
+        revision: process.env.LEX_TEST_RELEASE || null,
         migrationVersion: 3,
         sourceEditions: 5,
         collectionsSeeded: 4,

@@ -78,7 +78,9 @@ jobs:
           npm run db:seed
 
       - name: Run DB, smoke, and API test suites
-        run: npm test
+        run: |
+          printf '%s\n' "$GITHUB_SHA" > server/release.txt
+          LEX_TEST_RELEASE="$GITHUB_SHA" npm test
 
       - name: Run multi-user Playwright E2E suite
         run: npm run test:e2e
