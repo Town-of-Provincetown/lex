@@ -4,6 +4,10 @@
 
 Lex is an unreviewed web prototype for Provincetown. The [build guide](../prototype/README.md) reproduces it without chat attachments. Use [product vision](PRODUCT_VISION.md) for user goals, [architecture](ARCHITECTURE.md) for the proposed system and [roadmap](../ROADMAP.md) for milestones. The [source register](../research/provincetown/SOURCES.md) and [shellfish pilot](../research/provincetown/SHELLFISH.md) document evidence and assumptions.
 
+## December 15, 2026 · Controller visibility
+
+GitHub can acknowledge a release request before its run becomes visible. Retry status reads for a short period and send the request once. Test delayed, missing, denied and failed runs with `bash scripts/request_test.sh`. Are controller lookup delays long enough to warrant reporting them separately?
+
 ## December 15, 2026 · Verified branch updates
 
 Direct pushes could advance a branch before the reader was ready. [Decision 0009](decisions/0009-verified-promotion.md) restricts branch updates to the release app. Test by rejecting a direct update, comparing each Railway revision with development and verifying both published files. How long do the extra checks add to each deployment?

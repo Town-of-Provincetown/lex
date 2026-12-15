@@ -19,8 +19,19 @@ id=$(gh api -X POST -H 'X-GitHub-Api-Version: 2026-03-10' "$api/workflows/$workf
   --jq .workflow_run_id)
 [[ $id =~ ^[0-9]+$ ]]
 echo "Controller $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$id"
+# GitHub can return a run ID before the status endpoint can see the run.
+# Only retry the read. A second dispatch could race the first branch update.
+misses=0
 for attempt in {1..75}; do
-  state=$(gh api "$api/runs/$id" --jq '.conclusion // .status')
+  if ! state=$(gh api "$api/runs/$id" --jq '.conclusion // .status' 2>&1); then
+    case "$state" in
+      *"HTTP 404"*|*"HTTP 502"*|*"HTTP 503"*|*"HTTP 504"*)
+        if (( ++misses <= 6 )); then sleep 4; continue; fi ;;
+    esac
+    echo "Cannot read controller run $id" >&2
+    exit 1
+  fi
+  misses=0
   case "$state" in
     success) break ;;
     queued|pending|waiting|in_progress|requested) sleep 4 ;;

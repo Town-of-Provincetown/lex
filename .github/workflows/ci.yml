@@ -96,6 +96,7 @@ jobs:
           npm ci --prefix .railway --ignore-scripts
           node --experimental-strip-types --test .railway/railway.test.mjs
           bash scripts/railway-release.sh test
+          bash scripts/request_test.sh
 
   deploy-development:
     needs: reader-and-server-tests

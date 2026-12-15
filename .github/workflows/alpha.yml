@@ -1,7 +1,7 @@
 name: Deploy Lex alpha
 
 on:
-  # CI promotes production with GITHUB_TOKEN, which does not trigger a push run.
+  # Wait for the full Railway release, including protected branch verification.
   workflow_run:
     workflows: [Lex CI & Deploy]
     types: [completed]
