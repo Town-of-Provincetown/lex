@@ -101,3 +101,7 @@ The eight motions under § 4-2-1 appeared to be independently citable. The edito
 ## Adding an iteration
 
 Record the date, problem, change, evidence, unresolved question and link to a decision or implementation. Use a relative document link if the commit does not yet exist. Keep testable examples and the reasoning behind changes here. Leave setup details in the build guide.
+
+## December 15, 2026 · Deployment evidence
+
+A missing Railway credential used to produce a successful deployment job. Require a scoped secret and build the pinned extraction cache before the isolated restore test. Verify with backup-verify and the CI suite. Server revision attestation remains open.

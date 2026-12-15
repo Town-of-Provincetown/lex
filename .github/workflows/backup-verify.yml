@@ -40,15 +40,20 @@ jobs:
           node-version: 22
           cache: npm
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Install PostgreSQL 18 client tools and dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends postgresql-common
+          sudo apt-get install -y --no-install-recommends postgresql-common poppler-utils tesseract-ocr
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
           sudo apt-get install -y --no-install-recommends postgresql-client-18
           echo "/usr/lib/postgresql/18/bin" >> "$GITHUB_PATH"
           /usr/lib/postgresql/18/bin/pg_dump --version
-          npm ci --omit=dev
+          python -m pip install PyMuPDF==1.26.6 Pillow==12.1.1
+          npm ci
+          npm run build:reader
 
       - name: Verify backup and isolated restore on ephemeral seeded PostgreSQL
         run: |

@@ -90,13 +90,13 @@ jobs:
           ./scripts/verify-backup-restore.sh
 
   deploy-staging:
+    environment: lex-staging
     needs: reader-and-server-tests
-    if: github.event_name == 'push' && github.ref == 'refs/heads/design/structure-mode'
+    if: vars.RAILWAY_DEPLOY_ENABLED != 'false' && github.event_name == 'push' && github.ref == 'refs/heads/design/structure-mode'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
       RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
-      RAILWAY_DEPLOY_ENABLED: ${{ vars.RAILWAY_DEPLOY_ENABLED }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -109,14 +109,7 @@ jobs:
 
       - name: Deploy to Railway staging and verify /readyz
         run: |
-          if [ -z "${RAILWAY_TOKEN:-}" ]; then
-            if [ "${RAILWAY_DEPLOY_ENABLED:-}" = "true" ]; then
-              echo "RAILWAY_TOKEN secret is required when RAILWAY_DEPLOY_ENABLED=true" >&2
-              exit 1
-            fi
-            echo "RAILWAY_TOKEN not configured; skipping staging deploy."
-            exit 0
-          fi
+          : "${RAILWAY_TOKEN:?Required Railway environment token missing}"
           npm install -g @railway/cli
           railway up --ci --service lex-staging --environment staging
           for attempt in $(seq 1 24); do
@@ -131,13 +124,13 @@ jobs:
           exit 1
 
   deploy-production:
+    environment: lex-production
     needs: reader-and-server-tests
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: vars.RAILWAY_DEPLOY_ENABLED != 'false' && github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
       RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
-      RAILWAY_DEPLOY_ENABLED: ${{ vars.RAILWAY_DEPLOY_ENABLED }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -150,14 +143,7 @@ jobs:
 
       - name: Deploy to Railway production and verify /readyz
         run: |
-          if [ -z "${RAILWAY_TOKEN:-}" ]; then
-            if [ "${RAILWAY_DEPLOY_ENABLED:-}" = "true" ]; then
-              echo "RAILWAY_TOKEN secret is required when RAILWAY_DEPLOY_ENABLED=true" >&2
-              exit 1
-            fi
-            echo "RAILWAY_TOKEN not configured; skipping production deploy."
-            exit 0
-          fi
+          : "${RAILWAY_TOKEN:?Required Railway environment token missing}"
           npm install -g @railway/cli
           railway up --ci --service lex --environment production
           for attempt in $(seq 1 24); do

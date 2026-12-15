@@ -18,3 +18,5 @@ Provincetown, Massachusetts is the first proposed implementation. This repositor
 ## Release status
 
 Lex is developed in public. An open-source release is planned. The Town still needs to choose a software license, review redistribution rights for source documents and identify maintainers. No license has been selected. The research does not determine anyone's legal obligations.
+
+**Alpha** by owner decision on December 15, 2026. The reader and editorial workflows are experimental. Required deployments fail without the environment secret RAILWAY_TOKEN. Explicitly setting RAILWAY_DEPLOY_ENABLED=false skips the deployment jobs. A healthy reader or readiness probe alone does not attest to a server revision. Automatic three-stage promotion and recovery remain unverified.
