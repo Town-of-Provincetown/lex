@@ -126,10 +126,18 @@ def verify_site(repo, stage, candidate, run):
     if repo in ("design-system", "macmillan"):
         root = "https://town-of-provincetown.github.io/" + repo + "/"
         prefix = "staging/" if stage == "staging" else ""
-        suffix = "?verify=" + os.environ["GITHUB_RUN_ID"]
-        require(site(root + prefix + "revision.txt" + suffix) == candidate, "Site revision differs")
         expected = f'{run["id"]}-{run["run_attempt"]}-{stage}'
-        require(site(root + "publication.txt" + suffix) == expected, "Site publication differs")
+        # The release job and controller can hit different Pages edges.
+        # A previous publication may still be visible while caches converge.
+        for attempt in range(12):
+            suffix = f'?verify={os.environ["GITHUB_RUN_ID"]}-{attempt}'
+            revision = site(root + prefix + "revision.txt" + suffix)
+            marker = site(root + "publication.txt" + suffix)
+            if revision == candidate and marker == expected:
+                return
+            if attempt < 11:
+                time.sleep(3)
+        raise SystemExit(f"Unverified Pages publication {marker!r} with revision {revision!r}")
     elif repo == "lex":
         host = "lex-staging-staging" if stage == "staging" else "lex-production-c2d88c83"
         health = json.loads(site(f"https://{host}.up.railway.app/readyz"))
