@@ -1,170 +1,41 @@
-name: Deploy Lex alpha
-
+name: Town release controller
+run-name: Verify ${{ inputs.target }} for run ${{ inputs.parent }}
 on:
-  # CI promotes production with GITHUB_TOKEN, which does not trigger a push run.
-  workflow_run:
-    workflows: [Lex CI & Deploy]
-    types: [completed]
-    branches: [development]
-  # A manual run can only republish the existing, byte-identical site.
   workflow_dispatch:
-
-concurrency:
-  group: lex-alpha-pages
-  cancel-in-progress: false
-
+    inputs:
+      target: {required: true, type: string}
+      parent: {required: true, type: string}
+      candidate: {required: true, type: string}
+      revision: {required: true, type: string}
+      base: {required: true, type: string}
 permissions:
+  actions: read
+  checks: write
   contents: read
-
+  deployments: read
 jobs:
-  build:
-    if: >-
-      github.ref == 'refs/heads/production' &&
-      (github.event_name == 'workflow_dispatch' ||
-       (github.event.workflow_run.event == 'push' &&
-        vars.RAILWAY_DEPLOY_ENABLED != 'false' &&
-        github.event.workflow_run.head_repository.full_name == github.repository &&
-        github.event.workflow_run.conclusion == 'success' &&
-        github.event.workflow_run.head_sha == github.sha))
-    outputs:
-      reader: ${{ steps.site.outputs.reader }}
-      redirect: ${{ steps.site.outputs.redirect }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    defaults:
-      run:
-        working-directory: prototype
+  advance:
+    if: github.ref == 'refs/heads/town-promotion'
+    environment: town-promotion
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: ${{ github.sha }}
-          fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Install importer and test dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y poppler-utils tesseract-ocr
-          python -m pip install PyMuPDF==1.26.6 Pillow==12.1.1
-          npm install --no-save playwright@1.56.1
-          npx playwright install --with-deps chromium
-          sudo ln -sf "$(node -p "require('playwright').chromium.executablePath()")" /usr/bin/chromium
-      - name: Verify source editions and build both readers
-        run: |
-          python src/import.py
-          python src/build.py --baseline
-      - name: Test desktop and mobile
-        run: |
-          for suite in check test-reader test-links test-structure test-editorial test-shared; do
-            node "src/$suite.cjs"
-          done
-      - name: Package only the tested portable reader and the deep-link redirect
-        id: site
-        run: |
-          python src/build.py
-          node src/publish.cjs --verify
-          mkdir "$RUNNER_TEMP/site"
-          cp Lex.html "$RUNNER_TEMP/site/Lex.html"
-          cp src/pages-index.html "$RUNNER_TEMP/site/index.html"
-          echo "reader=$(sha256sum Lex.html | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-          echo "redirect=$(sha256sum src/pages-index.html | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: ${{ runner.temp }}/site
-
-  server-verify:
-    needs: build
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    services:
-      postgres:
-        image: postgres:18-alpine
-        env:
-          POSTGRES_USER: lex
-          POSTGRES_PASSWORD: lex
-          POSTGRES_DB: lex
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd="pg_isready -U lex -d lex"
-          --health-interval=5s
-          --health-timeout=5s
-          --health-retries=12
-    env:
-      DATABASE_URL: postgresql://lex:lex@127.0.0.1:5432/lex
-      PGSSLMODE: disable
-      NODE_ENV: test
-      LEX_ORIGIN: http://127.0.0.1:3000
-      LEX_SIGN_KEY: ci-test-sign-key-at-least-32-bytes-long-0001
-      CHROMIUM_PATH: /usr/bin/chromium
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.sha }}
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Install dependencies and Playwright Chromium
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends poppler-utils tesseract-ocr postgresql-common
-          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
-          sudo apt-get install -y --no-install-recommends postgresql-client-18
-          python -m pip install --no-cache-dir PyMuPDF==1.26.6 Pillow==12.1.1
-          npm ci
-          npm install --no-save playwright@1.56.1
-          npx playwright install --with-deps chromium
-          sudo ln -sf "$(node -p "require('playwright').chromium.executablePath()")" /usr/bin/chromium
-      - name: Build reader, migrate, seed, and run server + E2E tests
-        run: |
-          npm run build:reader
-          npm run db:migrate
-          npm run db:seed
-          npm test
-          npm run test:e2e
-
-  publish:
-    needs: [build, server-verify]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    env:
-      READER_SHA: ${{ needs.build.outputs.reader }}
-      REDIRECT_SHA: ${{ needs.build.outputs.redirect }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-      - name: Confirm the production revision or an unchanged manual republish
+      - name: Check the request before issuing a token
+        run: python3 controller.py validate
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/production" --jq .object.sha)" = "$GITHUB_SHA"
-          if [[ $GITHUB_EVENT_NAME == workflow_dispatch ]]; then
-            bash scripts/verify-pages.sh 1
-          else
-            curl -fsS --max-time 15 https://lex-production-c2d88c83.up.railway.app/readyz |
-              jq -e --arg sha "$GITHUB_SHA" '.ok and .status == "ready" and .collectionsSeeded == 4 and .revision == $sha'
-          fi
-      - uses: actions/deploy-pages@v5
-        id: deployment
-      - name: Compare the public files with the tested artifact
-        run: bash scripts/verify-pages.sh 36
+      - uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349
+        id: app
+        with:
+          app-id: 6239870
+          private-key: ${{ secrets.TOWN_PROMOTION_KEY }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: write
+      - name: Verify and advance the checked revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APP_TOKEN: ${{ steps.app.outputs.token }}
+        run: python3 controller.py advance
