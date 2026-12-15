@@ -2,7 +2,7 @@ name: Lex CI & Deploy
 
 on:
   push:
-    branches: [design/structure-mode, main]
+    branches: [development]
   pull_request:
 
 concurrency:
@@ -89,70 +89,67 @@ jobs:
           node --check scripts/backup-scheduler.js
           ./scripts/verify-backup-restore.sh
 
-  deploy-staging:
-    environment: lex-staging
+      - run: bash scripts/railway-release.sh test
+
+  deploy-development:
     needs: reader-and-server-tests
-    if: vars.RAILWAY_DEPLOY_ENABLED != 'false' && github.event_name == 'push' && github.ref == 'refs/heads/design/structure-mode'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/development' && vars.RAILWAY_DEPLOY_ENABLED != 'false'
+    environment: lex-development
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    env:
-      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+    timeout-minutes: 25
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          persist-credentials: false
+      - run: npm install -g @railway/cli
+      - run: bash scripts/railway-release.sh development
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+          LEX_DEVELOPMENT_URL: ${{ vars.LEX_DEVELOPMENT_URL }}
 
-      - uses: actions/setup-node@v4
+  deploy-staging:
+    needs: deploy-development
+    if: github.event_name == 'push' && github.ref == 'refs/heads/development' && vars.RAILWAY_DEPLOY_ENABLED != 'false'
+    environment: lex-staging
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
         with:
-          node-version: 22
-
-      - name: Deploy to Railway staging and verify /readyz
-        run: |
-          : "${RAILWAY_TOKEN:?Required Railway environment token missing}"
-          npm install -g @railway/cli
-          railway up --ci --service lex-staging --environment staging
-          for attempt in $(seq 1 24); do
-            if curl -fsS --max-time 10 https://lex-staging-staging.up.railway.app/readyz; then
-              echo ""
-              echo "Staging /readyz healthy on attempt $attempt"
-              exit 0
-            fi
-            sleep 5
-          done
-          echo "Staging /readyz probe failed after 120s" >&2
-          exit 1
+          fetch-depth: 0
+      - run: npm install -g @railway/cli
+      - run: bash scripts/railway-release.sh staging
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+          LEX_DEVELOPMENT_URL: ${{ vars.LEX_DEVELOPMENT_URL }}
 
   deploy-production:
+    needs: deploy-staging
+    if: github.event_name == 'push' && github.ref == 'refs/heads/development' && vars.RAILWAY_DEPLOY_ENABLED != 'false'
     environment: lex-production
-    needs: reader-and-server-tests
-    if: vars.RAILWAY_DEPLOY_ENABLED != 'false' && github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    env:
-      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+    timeout-minutes: 25
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          persist-credentials: false
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - name: Deploy to Railway production and verify /readyz
-        run: |
-          : "${RAILWAY_TOKEN:?Required Railway environment token missing}"
-          npm install -g @railway/cli
-          railway up --ci --service lex --environment production
-          for attempt in $(seq 1 24); do
-            if curl -fsS --max-time 10 https://lex-production-c2d88c83.up.railway.app/readyz; then
-              echo ""
-              echo "Production /readyz healthy on attempt $attempt"
-              exit 0
-            fi
-            sleep 5
-          done
-          echo "Production /readyz probe failed after 120s" >&2
-          exit 1
+      - run: npm install -g @railway/cli
+      - run: bash scripts/railway-release.sh production
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+          LEX_DEVELOPMENT_URL: ${{ vars.LEX_DEVELOPMENT_URL }}
+  reader:
+    needs: deploy-production
+    permissions:
+      contents: write
+      pages: write
+    uses: ./.github/workflows/alpha.yml
+    with:
+      batch: ''
+      approved: false

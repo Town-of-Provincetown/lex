@@ -8,8 +8,6 @@ on:
       approved:
         required: true
         type: boolean
-  push:
-    branches: [design/structure-mode]
 
 concurrency:
   group: lex-alpha-${{ inputs.batch && github.run_id || 'push' }}
@@ -20,7 +18,7 @@ permissions:
 
 jobs:
   build:
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.approved && inputs.batch != '')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/development' && inputs.batch == ''
     outputs:
       revision: ${{ steps.revision.outputs.sha }}
     runs-on: ubuntu-24.04
@@ -174,7 +172,7 @@ jobs:
       - name: Commit approved editorial records if the branch has not changed
         if: inputs.batch != ''
         run: |
-          git fetch origin refs/heads/design/structure-mode
+          git fetch origin refs/heads/production
           base=$(git rev-parse FETCH_HEAD)
           git fetch ./editorial.bundle HEAD
           test "$(git rev-parse FETCH_HEAD)" = "$SOURCE_REVISION"
@@ -183,13 +181,13 @@ jobs:
             exit 1
           }
           git diff --exit-code "$base" "$SOURCE_REVISION" -- . ':(exclude)jurisdictions/provincetown/**'
-          git push origin "$SOURCE_REVISION:refs/heads/design/structure-mode"
+          git push origin "$SOURCE_REVISION:refs/heads/production"
           echo "Committed $SOURCE_REVISION. Awaiting Pages verification." >> "$GITHUB_STEP_SUMMARY"
       - name: Publish and verify tested bytes
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          head=$(git ls-remote origin refs/heads/design/structure-mode | cut -f1)
+          head=$(git ls-remote origin refs/heads/production | cut -f1)
           if [ "$head" != "$SOURCE_REVISION" ]; then
             echo "Superseded by $head"
             exit 0

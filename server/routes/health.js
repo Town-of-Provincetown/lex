@@ -60,6 +60,9 @@ function createHealthRouter({ pool, config, logger }) {
       return res.status(200).json({
         ok: true,
         status: 'ready',
+        revision: fs.existsSync(path.join(__dirname, '../release.txt'))
+          ? fs.readFileSync(path.join(__dirname, '../release.txt'), 'utf8').trim()
+          : null,
         migrationVersion: migration.appliedLatest,
         sourceEditions: editionCount,
         collectionsSeeded: collectionCount,
