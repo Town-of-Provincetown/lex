@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Run inside the release job after its own checks. The release key stays
+# in a different job on the locked town-promotion branch.
+set -euo pipefail
+target=${1:?target} candidate=${2:?candidate} revision=${3:?revision} base=${4:?base}
+branch=$target
+if [[ $target == recover ]]; then branch=production; fi
+case "$branch" in staging|production) ;; *) exit 2 ;; esac
+if [[ "$revision" == "$base" ]]; then
+  test "$(git ls-remote origin "refs/heads/$branch" | cut -f1)" = "$revision"
+  exit 0
+fi
+workflow=alpha.yml
+if [[ $GITHUB_REPOSITORY == */macmillan ]]; then workflow=alpha-build.yml; fi
+api="repos/$GITHUB_REPOSITORY/actions"
+id=$(gh api -X POST -H 'X-GitHub-Api-Version: 2026-03-10' "$api/workflows/$workflow/dispatches" \
+  -f ref=town-promotion -f "inputs[target]=$target" -f "inputs[parent]=$GITHUB_RUN_ID" \
+  -f "inputs[candidate]=$candidate" -f "inputs[revision]=$revision" -f "inputs[base]=$base" \
+  --jq .workflow_run_id)
+[[ $id =~ ^[0-9]+$ ]]
+echo "Controller $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$id"
+for attempt in {1..75}; do
+  state=$(gh api "$api/runs/$id" --jq '.conclusion // .status')
+  case "$state" in
+    success) break ;;
+    queued|pending|waiting|in_progress|requested) sleep 4 ;;
+    *) echo "Controller stopped with $state" >&2; exit 1 ;;
+  esac
+done
+test "$state" = success
+for attempt in {1..10}; do
+  observed=$(git ls-remote --exit-code origin "refs/heads/$branch" | cut -f1)
+  if [[ "$observed" == "$revision" ]]; then exit 0; fi
+  test "$observed" = "$base"
+  sleep 2
+done
+echo "Git did not confirm $revision on $branch" >&2
+exit 1

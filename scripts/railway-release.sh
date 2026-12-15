@@ -84,7 +84,7 @@ if [[ $stage != production ]]; then
   test "$(tip development)" = "$GITHUB_SHA"
   deploy "$GITHUB_SHA"
   test "$(tip development)" = "$GITHUB_SHA"
-  if [[ $stage == staging ]]; then git push origin "$GITHUB_SHA:refs/heads/staging"; fi
+  if [[ $stage == staging ]]; then bash scripts/request.sh staging "$GITHUB_SHA" "$GITHUB_SHA" "$base"; fi
   exit 0
 fi
 test "$(tip staging)" = "$GITHUB_SHA"
@@ -96,7 +96,7 @@ test "$(tip development)" = "$GITHUB_SHA"
 test "$(tip staging)" = "$GITHUB_SHA"
 test "$(tip production)" = "$base"
 test "$(ready)" = "$base"
-if deploy "$GITHUB_SHA" && test "$(tip development)" = "$GITHUB_SHA" && git push origin "$GITHUB_SHA:refs/heads/production"; then
+if deploy "$GITHUB_SHA" && test "$(tip development)" = "$GITHUB_SHA" && bash scripts/request.sh production "$GITHUB_SHA" "$GITHUB_SHA" "$base"; then
   git push --force-with-lease="$hold:$GITHUB_SHA" origin ":$hold"
   exit 0
 fi

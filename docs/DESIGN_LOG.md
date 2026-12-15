@@ -4,6 +4,10 @@
 
 Lex is an unreviewed web prototype for Provincetown. The [build guide](../prototype/README.md) reproduces it without chat attachments. Use [product vision](PRODUCT_VISION.md) for user goals, [architecture](ARCHITECTURE.md) for the proposed system and [roadmap](../ROADMAP.md) for milestones. The [source register](../research/provincetown/SOURCES.md) and [shellfish pilot](../research/provincetown/SHELLFISH.md) document evidence and assumptions.
 
+## December 15, 2026 · Verified branch updates
+
+Direct pushes could advance a branch before the reader was ready. [Decision 0009](decisions/0009-verified-promotion.md) restricts branch updates to the release app. Test by rejecting a direct update, comparing each Railway revision with development and verifying both published files. How long do the extra checks add to each deployment?
+
 ## December 15, 2026 · Railway deployment settings
 
 Railway's generated migration omitted the retry limit. The first production preview also proposed detaching the backup volume. [Decision 0008](decisions/0008-railway-iac.md) keeps that mount and checks each plan inside the existing release sequence. Development exposed a persistent builder difference. Leaving Dockerfile detection to Railway and checking the deployment manifest gave a clean development plan. Staging and production previews showed only health check and retry changes. Test by rejecting a mount edit or wrong builder, checking for an empty plan after each deploy, and comparing the live revisions and both Pages files with the tested build.
