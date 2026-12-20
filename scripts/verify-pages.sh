@@ -12,7 +12,8 @@ matches() {
 }
 
 for ((attempt=1; attempt<=attempts; attempt++)); do
-  if matches '' "$REDIRECT_SHA" && matches Lex.html "$READER_SHA"; then
+  if matches '' "$REDIRECT_SHA" && matches Lex.html "$READER_SHA" &&
+      { [[ -z ${PUBLICATION:-} ]] || matches publication.txt "$(printf '%s\n' "$PUBLICATION" | sha256sum | cut -d' ' -f1)"; }; then
     echo "Verified both public files against the build of $GITHUB_SHA"
     exit 0
   fi

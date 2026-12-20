@@ -20,12 +20,29 @@ matches_deployment() {
       .deploy.restartPolicyMaxRetries == 5)
   ' >/dev/null
 }
+# A CLI error can arrive after Railway has accepted the upload.
+# Confirm the same new deployment on both sides of the revision check.
+live_release() {
+  local first last
+  first=$(latest_deployment) || return 1
+  matches_deployment "$2" <<<"$first" || return 1
+  [[ $(ready) == "$1" ]] || return 1
+  last=$(latest_deployment) || return 1
+  matches_deployment "$2" <<<"$last" || return 1
+  [[ $(jq -er '.[0].id' <<<"$first") == "$(jq -er '.[0].id' <<<"$last")" ]] || return 1
+  verified_id=$(jq -er '.[0].id' <<<"$last")
+}
 test -s Dockerfile
 if [[ $1 == test ]]; then
   sample='[{"id":"new","status":"SUCCESS","meta":{"serviceManifest":{"build":{"builder":"DOCKERFILE"},"deploy":{"healthcheckPath":"/readyz","healthcheckTimeout":60,"restartPolicyType":"ON_FAILURE","restartPolicyMaxRetries":5}}}}]'
   matches_deployment old <<<"$sample"
   if matches_deployment new <<<"$sample" || matches_deployment old <<<"${sample/DOCKERFILE/RAILPACK}" ||
      matches_deployment old <<<"${sample/SUCCESS/BUILDING}" || matches_deployment old <<<"${sample/readyz/health}"; then exit 1; fi
+  latest_deployment() { echo "$sample"; }
+  ready() { echo revision; }
+  live_release revision old
+  test "$verified_id" = new
+  if live_release wrong old || live_release revision new; then exit 1; fi
   echo 'Deployment identity, status, Dockerfile and readiness cases passed.'
   tmp=$(mktemp -d)
   trap 'rm -rf "$tmp"' EXIT
@@ -67,9 +84,9 @@ deploy() {
   local previous
   previous=$(latest_deployment | jq -er '.[0].id') || return 1
   printf '%s\n' "$1" > server/release.txt || return 1
-  railway up --ci --service "$service" --environment "$stage" || return 1
+  railway up --ci --service "$service" --environment "$stage" || echo "Checking whether Railway accepted the upload"
   for i in {1..30}; do
-    if [[ $(ready) == "$1" ]] && latest_deployment | matches_deployment "$previous"; then return 0; fi
+    if live_release "$1" "$previous"; then return 0; fi
     sleep 5
   done
   echo "::error::Could not verify $stage revision and Railway deployment settings."
@@ -96,7 +113,16 @@ test "$(tip development)" = "$GITHUB_SHA"
 test "$(tip staging)" = "$GITHUB_SHA"
 test "$(tip production)" = "$base"
 test "$(ready)" = "$base"
-if deploy "$GITHUB_SHA" && test "$(tip development)" = "$GITHUB_SHA" && bash scripts/request.sh production "$GITHUB_SHA" "$GITHUB_SHA" "$base"; then
+if deploy "$GITHUB_SHA"; then
+  test "$(tip development)" = "$GITHUB_SHA"
+  test "$(tip staging)" = "$GITHUB_SHA"
+  test "$(git ls-remote origin "$hold" | cut -f1)" = "$GITHUB_SHA"
+  bash scripts/request.sh production "$GITHUB_SHA" "$GITHUB_SHA" "$base"
+  test "$(tip production)" = "$GITHUB_SHA"
+  test "$(tip development)" = "$GITHUB_SHA"
+  test "$(tip staging)" = "$GITHUB_SHA"
+  test "$(ready)" = "$GITHUB_SHA"
+  test "$(latest_deployment | jq -er '.[0] | select(.status=="SUCCESS") | .id')" = "$verified_id"
   git push --force-with-lease="$hold:$GITHUB_SHA" origin ":$hold"
   exit 0
 fi

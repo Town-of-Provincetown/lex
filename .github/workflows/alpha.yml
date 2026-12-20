@@ -69,6 +69,7 @@ jobs:
           python src/build.py
           node src/publish.cjs --verify
           mkdir "$RUNNER_TEMP/site"
+          printf '%s-%s-%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > "$RUNNER_TEMP/site/publication.txt"
           cp Lex.html "$RUNNER_TEMP/site/Lex.html"
           cp src/pages-index.html "$RUNNER_TEMP/site/index.html"
           echo "reader=$(sha256sum Lex.html | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
@@ -166,5 +167,10 @@ jobs:
           fi
       - uses: actions/deploy-pages@v5
         id: deployment
+        continue-on-error: true
       - name: Compare the public files with the tested artifact
-        run: bash scripts/verify-pages.sh 36
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PUBLICATION="$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" bash scripts/verify-pages.sh 36
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/production" --jq .object.sha)" = "$GITHUB_SHA"

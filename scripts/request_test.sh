@@ -18,6 +18,11 @@ gh() {
   esac
 }
 git() {
+  case "$*" in
+    *refs/heads/production) echo "${observed:-recorded}"; return ;;
+    *refs/heads/development) echo "${source_tip:-candidate}"; return ;;
+    *refs/tags/production-hold) echo "${locked:-candidate}"; return ;;
+  esac
   [[ "$*" == 'ls-remote --exit-code origin refs/heads/staging' ]] || return 1
   printf 'new\trefs/heads/staging\n'
 }
@@ -38,3 +43,19 @@ for scenario in lag absent denied failure; do
   esac
 done
 echo "Delayed run visibility, missing run, denied access and controller failure passed. Each dispatched once."
+
+# Simulate an interrupted status read after a protected production update.
+export scenario=absent
+check_production() {
+  : > "$tmp/writes"
+  local result=success
+  bash "$helper" production candidate recorded old > "$tmp/log" 2>&1 || result=failure
+  test "$result" = "$1"
+  test "$(wc -l < "$tmp/writes")" -eq 1
+}
+check_production success
+observed=old check_production failure
+observed=newer check_production failure
+locked=other check_production failure
+source_tip=newer check_production failure
+echo "Only the exact protected production update recovered."

@@ -4,6 +4,10 @@
 
 Lex is an unreviewed web prototype for Provincetown. The [build guide](../prototype/README.md) reproduces it without chat attachments. Use [product vision](PRODUCT_VISION.md) for user goals, [architecture](ARCHITECTURE.md) for the proposed system and [roadmap](../ROADMAP.md) for milestones. The [source register](../research/provincetown/SOURCES.md) and [shellfish pilot](../research/provincetown/SHELLFISH.md) document evidence and assumptions.
 
+## December 20, 2026 · Interrupted publication
+
+A lost upload response can leave a healthy release online. [Railway verification](../scripts/railway-release.sh) checks the new deployment ID around the readiness probe. Pages checks both published files even if the upload response fails. Test with `bash scripts/railway-release.sh test` and `bash scripts/request_test.sh`. A changed deployment during verification still needs investigation.
+
 ## December 15, 2026 · Controller visibility
 
 GitHub can acknowledge a release request before its run becomes visible. Retry status reads for a short period and send the request once. Test delayed, missing, denied and failed runs with `bash scripts/request_test.sh`. Are controller lookup delays long enough to warrant reporting them separately?
