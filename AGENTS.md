@@ -8,7 +8,7 @@ Start with [the design log](docs/DESIGN_LOG.md) for the current prototype, decis
 
 - Treat source edition, legal text, editorial structure, publication and model verification as distinct. Read [Decision 0001](docs/decisions/0001-structure.md) before changing the editor or citation behavior.
 - Preserve the original sequence, printed labels, citation scope and existing deep links. Check ambiguous matches against the [source register](research/provincetown/SOURCES.md). Document uncertainty.
-- Work in prototype/src. Rebuild both outputs and test affected workflows on desktop and mobile. Keep generated Town content out of source branches. Push each Alpha iteration to development. The reader follows verified Railway production. Confirm the Deploy Lex alpha workflow succeeds and verify the public reader. Use the production branch for GitHub Pages deployments through Actions. See the build guide for verification.
+- Work in prototype/src. Rebuild both outputs and test affected workflows on desktop and mobile. Keep generated Town content out of source branches. Open a checked PR against current production. The reader follows verified Railway production. Confirm the Deploy Lex alpha workflow succeeds and verify the public reader. Use the production branch for GitHub Pages deployments through Actions. See the build guide for verification.
 
 ## Leave context with the change
 

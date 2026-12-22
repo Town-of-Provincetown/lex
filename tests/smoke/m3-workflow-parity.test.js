@@ -24,9 +24,13 @@ test('M3 workflow parity (#19): manual editorial.yml workflow is retired cleanly
 
   const alpha = readRepoFile('.github/workflows/alpha.yml');
   assert.match(alpha, /name:\s*Deploy Lex alpha/);
-  assert.match(ci, /branches:\s*\[development\]/);
-  assert.match(ci, /deploy-production:\s+needs: deploy-staging/);
-  assert.match(alpha, /workflow_run:[\s\S]*workflows: \[Lex CI & Deploy\][\s\S]*branches: \[development\]/);
+  assert.match(ci, /branches:\s*\[production\]/);
+  assert.match(ci, /deploy-production:\s+needs: reader-and-server-tests/);
+  assert.match(ci, /name: Alpha production checks/);
+  assert.match(ci, /github\.event_name == 'push' && github\.ref == 'refs\/heads\/production'/);
+  assert.match(ci, /PREVIOUS_SHA: .*github\.event\.before/);
+  assert.doesNotMatch(ci, /deploy-staging:|deploy-development:/);
+  assert.match(alpha, /workflow_run:[\s\S]*workflows: \[Lex CI & Deploy\][\s\S]*branches: \[production\]/);
   assert.match(alpha, /workflow_run\.conclusion == 'success'/);
   assert.match(alpha, /workflow_run\.head_sha == github\.sha/);
   assert.match(alpha, /refs\/heads\/production/);

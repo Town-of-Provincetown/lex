@@ -2,7 +2,7 @@ name: Lex CI & Deploy
 
 on:
   push:
-    branches: [development]
+    branches: [production]
   pull_request:
 
 concurrency:
@@ -14,6 +14,7 @@ permissions:
 
 jobs:
   reader-and-server-tests:
+    name: Alpha production checks
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     services:
@@ -98,59 +99,9 @@ jobs:
           bash scripts/railway-release.sh test
           bash scripts/request_test.sh
 
-  deploy-development:
-    needs: reader-and-server-tests
-    if: github.event_name == 'push' && github.ref == 'refs/heads/development' && vars.RAILWAY_DEPLOY_ENABLED != 'false'
-    environment: lex-development
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Install Railway tooling
-        run: |
-          npm ci --prefix .railway --ignore-scripts
-          npm install -g @railway/cli@5.89.1
-      - run: bash scripts/railway-release.sh development
-        env:
-          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
-          LEX_DEVELOPMENT_URL: ${{ vars.LEX_DEVELOPMENT_URL }}
-
-  deploy-staging:
-    needs: deploy-development
-    if: github.event_name == 'push' && github.ref == 'refs/heads/development' && vars.RAILWAY_DEPLOY_ENABLED != 'false'
-    environment: lex-staging
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    permissions:
-      actions: write
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Install Railway tooling
-        run: |
-          npm ci --prefix .railway --ignore-scripts
-          npm install -g @railway/cli@5.89.1
-      - run: bash scripts/railway-release.sh staging
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
-          LEX_DEVELOPMENT_URL: ${{ vars.LEX_DEVELOPMENT_URL }}
-
   deploy-production:
-    needs: deploy-staging
-    if: github.event_name == 'push' && github.ref == 'refs/heads/development' && vars.RAILWAY_DEPLOY_ENABLED != 'false'
+    needs: reader-and-server-tests
+    if: github.event_name == 'push' && github.ref == 'refs/heads/production' && vars.RAILWAY_DEPLOY_ENABLED != 'false'
     environment: lex-production
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -172,4 +123,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
-          LEX_DEVELOPMENT_URL: ${{ vars.LEX_DEVELOPMENT_URL }}
+          PREVIOUS_SHA: ${{ github.event.before }}
