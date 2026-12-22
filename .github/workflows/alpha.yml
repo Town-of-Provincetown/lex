@@ -1,11 +1,11 @@
 name: Deploy Lex alpha
 
 on:
-  # Wait for the full Railway release, including protected branch verification.
+  # Wait for the full Railway release, including live revision verification.
   workflow_run:
     workflows: [Lex CI & Deploy]
     types: [completed]
-    branches: [development]
+    branches: [production]
   # A manual run can only republish the existing, byte-identical site.
   workflow_dispatch:
 

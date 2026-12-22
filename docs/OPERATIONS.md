@@ -87,9 +87,8 @@ Lex uses a **built-in local email/password identity provider** as its primary au
 
 | Branch | Verification and release |
 | --- | --- |
-| `development` | Pushes start `ci.yml`. Reader, database, API, browser and backup checks precede deployment to `lex-development`. Pull requests run tests only. |
-| `staging` | The staging job deploys to `lex-staging`, verifies the running revision and fast-forwards this branch. |
-| `production` (default) | After staging, verify the previous revision, deploy to `lex`, verify the new revision and fast-forward. The public reader follows via `alpha.yml`. |
+| Development and staging | Separate test environments, outside the production merge path. |
+| `production` (default) | Require reader, database, API, browser and backup tests on the PR. On merge verify the previous SHA, deploy to lex and verify Railway before publishing Pages. |
 
 - **GitHub Pages** uses GitHub Actions. Allow the `production` branch in the `github-pages` environment. The workflow checks the CI result, production branch tip and running revision before publishing changes. Manual runs only republish identical bytes. Check the SHA-256 digests at the site root and `/lex/Lex.html` against the build.
 - **Editorial review** stays in Lex at `#publish`. The manual `editorial.yml` workflow is retired and removed.

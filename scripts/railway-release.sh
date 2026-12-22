@@ -93,41 +93,28 @@ deploy() {
   return 1
 }
 hold=refs/tags/production-hold
-test "$(tip development)" = "$GITHUB_SHA"
-base=$(tip "$stage")
+test "$stage" = production
+test "$GITHUB_REF" = refs/heads/production
+test "$(tip production)" = "$GITHUB_SHA"
+base=${PREVIOUS_SHA:?Missing previous production revision}
+[[ "$base" =~ ^[0-9a-f]{40}$ ]]
 git merge-base --is-ancestor "$base" "$GITHUB_SHA"
-if [[ $stage != production ]]; then
-  node --experimental-strip-types .railway/apply.mjs "$stage" "$service"
-  test "$(tip development)" = "$GITHUB_SHA"
-  deploy "$GITHUB_SHA"
-  test "$(tip development)" = "$GITHUB_SHA"
-  if [[ $stage == staging ]]; then bash scripts/request.sh staging "$GITHUB_SHA" "$GITHUB_SHA" "$base"; fi
-  exit 0
-fi
-test "$(tip staging)" = "$GITHUB_SHA"
 test -z "$(git ls-remote origin "$hold")"
 test "$(ready)" = "$base"
 git push origin "$GITHUB_SHA:$hold"
 node --experimental-strip-types .railway/apply.mjs "$stage" "$service"
-test "$(tip development)" = "$GITHUB_SHA"
-test "$(tip staging)" = "$GITHUB_SHA"
-test "$(tip production)" = "$base"
+test "$(tip production)" = "$GITHUB_SHA"
 test "$(ready)" = "$base"
 if deploy "$GITHUB_SHA"; then
-  test "$(tip development)" = "$GITHUB_SHA"
-  test "$(tip staging)" = "$GITHUB_SHA"
   test "$(git ls-remote origin "$hold" | cut -f1)" = "$GITHUB_SHA"
-  bash scripts/request.sh production "$GITHUB_SHA" "$GITHUB_SHA" "$base"
   test "$(tip production)" = "$GITHUB_SHA"
-  test "$(tip development)" = "$GITHUB_SHA"
-  test "$(tip staging)" = "$GITHUB_SHA"
   test "$(ready)" = "$GITHUB_SHA"
   test "$(latest_deployment | jq -er '.[0] | select(.status=="SUCCESS") | .id')" = "$verified_id"
   git push --force-with-lease="$hold:$GITHUB_SHA" origin ":$hold"
   exit 0
 fi
 echo "::error::Lex production held. Inspect server revision, backup and migration state."
-test "$(tip production)" = "$base"
+test "$(tip production)" = "$GITHUB_SHA"
 test "$(git ls-remote origin "$hold"|cut -f1)" = "$GITHUB_SHA"
 current=$(ready)
 action=$(decision "$base" "$GITHUB_SHA" "$current")
