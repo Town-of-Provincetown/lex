@@ -4,6 +4,12 @@
 
 Lex is an unreviewed web prototype for Provincetown. The [build guide](../prototype/README.md) reproduces it without chat attachments. Use [product vision](PRODUCT_VISION.md) for user goals, [architecture](ARCHITECTURE.md) for the proposed system and [roadmap](../ROADMAP.md) for milestones. The [source register](../research/provincetown/SOURCES.md) and [shellfish pilot](../research/provincetown/SHELLFISH.md) document evidence and assumptions.
 
+## December 23, 2026 · Structure in WoodBlock
+
+The shared toolbar and fields put collection and topic selection above the locked source. A phone shortcut focuses the format selector. Resizing the source pane realigns the current block, so a change in line wrapping keeps the editor on the selected passage. The static editor retains draft export in the inspector.
+
+Run WoodBlock's scripts/structure-test.cjs against the paired builds. Resize at § 4-2-1, select eight motions, check their text in the preview, go back, apply and undo. Run the standalone Structure and editorial checks for citation scope and saved history. Should the editor remember the last passage between sessions?
+
 ## December 23, 2026 · Library in WoodBlock
 
 The Library puts municipal code search above four illustrated collections. WoodBlock supplies the controls, spacing, colors and reading width. The archive warning stays visible on the catalog. Static draft export moves to the footer while browsing. The standalone reader retains its navigation.
