@@ -4,6 +4,12 @@
 
 Lex is an unreviewed web prototype for Provincetown. The [build guide](../prototype/README.md) reproduces it without chat attachments. Use [product vision](PRODUCT_VISION.md) for user goals, [architecture](ARCHITECTURE.md) for the proposed system and [roadmap](../ROADMAP.md) for milestones. The [source register](../research/provincetown/SOURCES.md) and [shellfish pilot](../research/provincetown/SHELLFISH.md) document evidence and assumptions.
 
+## December 23, 2026 · Library in WoodBlock
+
+The Library puts municipal code search above four illustrated collections. WoodBlock supplies the controls, spacing, colors and reading width. The archive warning stays visible on the catalog. Static draft export moves to the footer while browsing. The standalone reader retains its navigation.
+
+Test with WoodBlock's scripts/lex-test.cjs at 1280, 390 and 320 pixels. Filter a parking search, clear it to return to the catalog, and open a passage to copy its standalone citation. On phones, check the collection selector. Should a future version remember that selection when returning from a passage?
+
 ## December 23, 2026 · WoodBlock reader
 
 [Decision 0010](decisions/0010-woodblock.md) keeps the catalog and reader in the Town shell. Test Library → Rule lab → Back, search from Review, then copy a citation on desktop and mobile. Should the shell eventually support edition-specific links beyond its current section routes?

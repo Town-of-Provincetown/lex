@@ -15,6 +15,27 @@
 
   function connect() {
     const kit = window.woodblockKit
+    const banner = document.querySelector('#library-banner')
+    banner.replaceWith(banner.content)
+    const search = document.querySelector('#find input')
+    const compact = matchMedia('(max-width: 520px)')
+    const hint = () => {
+      search.placeholder = compact.matches ? 'Keyword or §' : 'Search by keyword or section number'
+    }
+    compact.addEventListener('change', hint)
+    hint()
+    // Keep local draft actions available without crowding the public search bar.
+    const account = document.querySelector('#account-slot')
+    const actions = document.querySelector('#library-actions')
+    function placeActions() {
+      const library = document.querySelector('#view .catalog, #view .workspace')
+      const inFooter = library && account.querySelector('a[href="#export-drafts"]')
+      const container = inFooter ? actions : search.closest('.wrap')
+      if (account.parentElement !== container) container.append(account)
+    }
+    new MutationObserver(placeActions).observe(account, {childList:true})
+    new MutationObserver(placeActions).observe(document.querySelector('#view'), {childList:true})
+    placeActions()
     const sections = new Set(['home', 'structure', 'review', 'lab'])
     const route = () => {
       const id = location.hash.slice(1).split('/')[0]

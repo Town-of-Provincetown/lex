@@ -24,13 +24,14 @@ function outline(c){
   const label=e.status==='adopted_pending_effective'?`Adopted (effective ${e.effectiveDate||e.editionDate})`:(e.status==='superseded'?`Archived ${e.editionDate}`:`Effective ${e.editionDate}`)
   return `<a class="topic row between" href="#code/${escapeHTML(e.editionDate)}/${c}/${escapeHTML(firstId)}"><span>${escapeHTML(label)}</span></a>`
  }).join('')}</div>`:''
- return `<section class="book"><a class="booktop row" href="${href(c,1)}"><span class="ico">${icon}</span><span><h2>${name}</h2><small>${date}</small></span></a>${edLinks}${topics[c].map(([p,title])=>`<a class="topic row between" href="${href(c,p)}"><span>${title}</span></a>`).join('')}</section>`
+ return `<section class="book wb-card"><a class="booktop row" href="${href(c,1)}">
+ <svg class="collection-print" aria-hidden="true" viewBox="0 0 180 88"><use href="#print-${c}"/></svg><span class="ico">${icon}</span><span><h2>${name}</h2><small>${date}</small></span><span class="open-book" aria-hidden="true">→</span></a>${edLinks}${topics[c].map(([p,title])=>`<a class="topic row between" href="${href(c,p)}"><span>${title}</span></a>`).join('')}</section>`
 }
 function home(){
  view.innerHTML=`<section class="hero" data-slot="heading">SKYLINE<div class="intro"><h1>Municipal code library</h1><p>Provincetown, Massachusetts &nbsp; · &nbsp; 4 collections</p></div></section>
  <div class="quick row"><b>Quick links</b>${[['Resident parking','p/20'],['EV charging','p/21'],['Mooring permits','h/27'],['Wetlands','g/46'],['Zoning map','z/129'],['Quahog size test','lab']].map(([t,u])=>`<a href="${u==='lab'?'#lab':href(u[0],+u.slice(2))}">${t}</a>`).join('')}</div>
  <label class="jump">Browse by collection<select id="jump"><option value="">All collections</option>${codes.map(c=>'<option value="'+c+'">'+collections[c][1]+'</option>').join('')}</select></label>
- <div class="catalog panel">${codes.map(c=>outline(c)).join('')}</div>`
+ <div class="catalog panel wb-grid">${codes.map(c=>outline(c)).join('')}</div>`
  $('#jump').onchange=e=>document.querySelectorAll('.catalog .book').forEach((el,i)=>el.hidden=!!e.target.value&&codes[i]!==e.target.value)
 }
 const terms=q=>[...new Set(tidy(q.toLowerCase().replace(/§/g,'').replace(/[–—]/g,'-')).split(' ').filter(Boolean))]
@@ -54,8 +55,8 @@ function search(q,filter=''){
  }
  hits.sort((a,b)=>b.score-a.score)
  const list=hits.filter(r=>!filter||r.b.c===filter),url=encodeURIComponent(q)
- shell(null,0,`<div class="row between"><a class="row link" href="#catalog">@arrow-left@ Full index</a><span role="status">${list.length} matching passages</span></div>
- <div class="cases filters">${['',...codes].map(c=>`<a class="btn ${filter===c?'primary':''}" href="#search/${url}/${c}">${c?collections[c][1]:'All'} · ${hits.filter(r=>!c||r.b.c===c).length}</a>`).join('')}</div>
+ shell(null,0,`<div class="row between result-count"><a data-standalone class="row link" href="#catalog">@arrow-left@ Full index</a><span role="status">${list.length} matching passages</span></div>
+ <div class="cases filters wb-choices" role="group" aria-label="Filter by collection">${['',...codes].map(c=>`<a ${filter===c?'aria-current="true"':''} class="btn ${filter===c?'primary':''}" href="#search/${url}/${c}">${c?collections[c][1]:'All'} · ${hits.filter(r=>!c||r.b.c===c).length}</a>`).join('')}</div>
  <div class="panel results">${list.map(({b,first})=>{
  const {c,n,text}=b,start=Math.max(0,first-82)
  return `<a class="hit" href="#match/${token(b)}/${url}/${filter}"><small>${collections[c][1]}${b.owner?' · § '+b.owner:''}</small><h3>${mark(titleAt(c,n),q)}</h3><p>${start?'…':''}${mark(text.slice(start,start+235),q)}${text.length>start+235?'…':''}</p></a>`}).join('')||'<p class="pad">No matching passages. Try fewer words or select All.</p>'}</div>`,'Search results')
@@ -102,7 +103,12 @@ function search(q,filter=''){
 let timer
 function submit(){
  clearTimeout(timer)
- const q=tidy(input.value),dest=q?'#search/'+encodeURIComponent(q):'#library'
+ const q=tidy(input.value)
+ if(!q && window.woodblockKit?.embedded){
+  window.woodblockKit.replaceHash('catalog')
+  return
+ }
+ const dest=q?'#search/'+encodeURIComponent(q):'#library'
  if(location.hash.startsWith('#search/'))history.replaceState(null,'',dest)
  else if(location.hash!==dest)location.hash=dest
  scrollTo(0,0);if(q)search(q);else read("g",12,"","")

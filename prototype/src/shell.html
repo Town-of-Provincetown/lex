@@ -108,10 +108,18 @@ label{display:block;font-weight:550}input[type=number]{margin-top:6px}.shells{di
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 CATALOG_CSS
 </style>
+<body>
+<template id="library-banner">
+LIBRARY_PRINTS
+<section class="library-heading wb-heading">
+  <div><h1>Municipal code library</h1><p>Provincetown, Massachusetts</p></div>
+  <span class="wb-status" data-kind="warn">Unreviewed archive</span>
+</section>
+</template>
 <header><div class="wrap row"><a data-standalone href="#library" class="row"><span class="logo">PT</span><span><b class="brand">Lex</b><small>Town of Provincetown</small></span></a>
-<nav data-standalone aria-label="Interface concepts"><a href="#library"><!-- @license lucide-static v0.468.0 - ISC --> @book-open@ Library</a><a href="#structure">@list-tree@ Structure</a><a href="#review"><!-- @license lucide-static v0.468.0 - ISC --> @git-compare@ Review</a><a href="#lab"><!-- @license lucide-static v0.468.0 - ISC --> @flask-conical@ Rule lab</a></nav><form id="find" class="row">@search@<input type="search" placeholder="Search text or section number" aria-label="Search all four collections"><button class="btn primary">Search</button></form><div id="account-slot" class="row acct-slot"></div></div></header>
+<nav data-standalone aria-label="Interface concepts"><a href="#library"><!-- @license lucide-static v0.468.0 - ISC --> @book-open@ Library</a><a href="#structure">@list-tree@ Structure</a><a href="#review"><!-- @license lucide-static v0.468.0 - ISC --> @git-compare@ Review</a><a href="#lab"><!-- @license lucide-static v0.468.0 - ISC --> @flask-conical@ Rule lab</a></nav><form id="find" class="row">@search@<input type="search" placeholder="Search text or section number" aria-label="Search all four collections"><button class="btn primary wb-button" data-kind="primary">Search</button></form><div id="account-slot" class="row acct-slot"></div></div></header>
 <main id="view"></main>
-<footer class="row"><span>Lex · Provincetown, MA &nbsp; / &nbsp; Archived editions · Unreviewed extraction</span><a class="row link" href="#catalog">Code catalog <!-- @license lucide-static v0.468.0 - ISC --> @arrow-right@</a></footer>
+<footer class="row"><span id="library-actions"></span><span>Lex · Provincetown, MA &nbsp; / &nbsp; Archived editions · Unreviewed extraction</span><a class="row link" href="#catalog">Code catalog <!-- @license lucide-static v0.468.0 - ISC --> @arrow-right@</a></footer>
 <script>
 const pdf='https://raw.githubusercontent.com/Town-of-Provincetown/tools/bfc1b53fb6b0c03f7140e9712c6903fa5fd53536/lex-lean/regulations_source/',parking=pdf+'parking-and-traffic-2026-11-09.pdf#page=21',view=document.querySelector('main')
 const docs=[['<!-- @license lucide-static v0.468.0 - ISC --> @car@','Parking and Traffic','Nov 9, 2026',58,'#section3'],['<!-- @license lucide-static v0.468.0 - ISC --> @landmark@','General By-Laws','Oct 5, 2026',102,pdf+'general-by-laws-2026-10-05.pdf'],['<!-- @license lucide-static v0.468.0 - ISC --> @map@','Zoning By-Laws','Jun 30, 2026',138,pdf+'zoning-by-law-2026-06-30.pdf'],['<!-- @license lucide-static v0.468.0 - ISC --> @anchor@','Pier, Mooring and Harbor','May 9, 2022',55,pdf+'pier-mooring-and-harbor-2022-05-09.pdf']]

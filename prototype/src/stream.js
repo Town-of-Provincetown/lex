@@ -132,7 +132,7 @@ function read(c,n,q='',scope='',target=null,requestedEdition=null,redirectedFrom
  const draftNote=(typeof isSignedIn==='function'&&isSignedIn()&&syncState.document&&syncState.collection===c)
   ?` · Proposed draft: ${escapeHTML(syncState.document.title)} (Rev ${syncState.document.currentRevisionNumber})`:''
  const banners=editionBannersHTML(c,edDate,edInfo,start,redirectedFrom)
- shell(c,start.n,`<div class="panel sheet"><article><div class="streammeta row between"><span>${escapeHTML(displayDate)} edition · ${escapeHTML(edStatusLabel)} · Unreviewed extraction${draftNote} ${dirty(c)?'<a class="link" href="#structure/'+token(start)+'">Proposed draft preview</a>':''}</span><button class="btn" id="copy">@copy@ Copy citation</button></div>${banners}<div id="law">${html}</div></article></div>`,null,start)
+ shell(c,start.n,`<div class="panel sheet"><article><div class="streammeta row between"><span>${escapeHTML(displayDate)} edition · ${escapeHTML(edStatusLabel)} · Unreviewed extraction${draftNote} ${dirty(c)?'<a class="link" href="#structure/'+token(start)+'">Proposed draft preview</a>':''}</span><button class="btn wb-button" id="copy">@copy@ Copy citation</button></div>${banners}<div id="law">${html}</div></article></div>`,null,start)
  const law=$('#law')
  if(isBaseStream||(edInfo?.status==='effective'&&edDate===activeEditionDate(c)))decorateGroups(law,stream)
  const nodes=Array.from(law.querySelectorAll('.block'))
