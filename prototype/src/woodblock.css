@@ -1,0 +1,20 @@
+/* WoodBlock owns the page margins and section menu. Keep Lex search sticky. */
+html[data-embed] body {
+  --bg: white;
+  --primary: var(--wb-action, #1d3fb8);
+  --primary-tint: var(--wb-tint, #eef2fc);
+  --border: var(--wb-line, #dfe4ec);
+  --mute: var(--wb-muted, #5b6472);
+  --ink: var(--wb-ink, #14181f);
+}
+html[data-embed] :is(.wrap, main, footer) {width:100%; max-width:none}
+html[data-embed] .wrap {min-height:0; padding:0 0 12px; gap:12px}
+html[data-embed] #find {max-width:none; min-width:0}
+html[data-embed] #find input {min-width:0}
+html[data-embed] #view {padding-block:clamp(12px, var(--wb-gap, 32px), 32px)}
+html[data-embed] :is(.btn, .panel, .catalog, #find, .ico) {border-radius:var(--wb-round, 8px)}
+html[data-embed] .hero {padding:0; border:0; background:none}
+html[data-embed] .hero .intro {width:100%}
+html[data-embed] .hero .sky {display:none}
+html[data-embed] .hero p {color:var(--mute)}
+html[data-embed] .primary:hover {background:color-mix(in srgb, var(--primary) 85%, black)}

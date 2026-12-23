@@ -27,7 +27,7 @@ function outline(c){
  return `<section class="book"><a class="booktop row" href="${href(c,1)}"><span class="ico">${icon}</span><span><h2>${name}</h2><small>${date}</small></span></a>${edLinks}${topics[c].map(([p,title])=>`<a class="topic row between" href="${href(c,p)}"><span>${title}</span></a>`).join('')}</section>`
 }
 function home(){
- view.innerHTML=`<section class="hero">SKYLINE<div class="intro"><h1>Municipal code library</h1><p>Provincetown, Massachusetts &nbsp; · &nbsp; 4 collections</p></div></section>
+ view.innerHTML=`<section class="hero" data-slot="heading">SKYLINE<div class="intro"><h1>Municipal code library</h1><p>Provincetown, Massachusetts &nbsp; · &nbsp; 4 collections</p></div></section>
  <div class="quick row"><b>Quick links</b>${[['Resident parking','p/20'],['EV charging','p/21'],['Mooring permits','h/27'],['Wetlands','g/46'],['Zoning map','z/129'],['Quahog size test','lab']].map(([t,u])=>`<a href="${u==='lab'?'#lab':href(u[0],+u.slice(2))}">${t}</a>`).join('')}</div>
  <label class="jump">Browse by collection<select id="jump"><option value="">All collections</option>${codes.map(c=>'<option value="'+c+'">'+collections[c][1]+'</option>').join('')}</select></label>
  <div class="catalog panel">${codes.map(c=>outline(c)).join('')}</div>`
@@ -87,7 +87,7 @@ function search(q,filter=''){
   if(b&&date===edition[k])return read(k,b.n,'','',b,date,null)
   view.innerHTML='<p>That block is unavailable in this edition. <a class="link" href="#catalog">Browse the index</a></p>';return
  }
- if(hash==='catalog'){input.value='';return home()}
+ if(hash==='catalog'||hash==='home'){input.value='';return home()}
  let [c,num,term='',scope='']=hash.split('/')
  if(c==='search'){scope=term;term=num||''}
  if(!codes.includes(scope))scope=''

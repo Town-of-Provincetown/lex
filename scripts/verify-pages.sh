@@ -13,11 +13,12 @@ matches() {
 
 for ((attempt=1; attempt<=attempts; attempt++)); do
   if matches '' "$REDIRECT_SHA" && matches Lex.html "$READER_SHA" &&
+      matches woodblock.json "$MANIFEST_SHA" &&
       { [[ -z ${PUBLICATION:-} ]] || matches publication.txt "$(printf '%s\n' "$PUBLICATION" | sha256sum | cut -d' ' -f1)"; }; then
-    echo "Verified both public files against the build of $GITHUB_SHA"
+    echo "Verified all three public files against the build of $GITHUB_SHA"
     exit 0
   fi
   if (( attempt < attempts )); then sleep 10; fi
 done
-echo 'The public redirect or reader differs from the tested build.' >&2
+echo 'The public redirect, reader or manifest differs from the tested build.' >&2
 exit 1

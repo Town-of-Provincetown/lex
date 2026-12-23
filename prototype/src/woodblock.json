@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "id": "lex",
+  "name": "Lex",
+  "entry": "./",
+  "sections": [
+    {
+      "id": "home",
+      "name": "Library",
+      "template": "workspace"
+    },
+    {
+      "id": "structure",
+      "name": "Structure",
+      "template": "workspace",
+      "keywords": [
+        "editor",
+        "group provisions"
+      ]
+    },
+    {
+      "id": "review",
+      "name": "Review",
+      "keywords": [
+        "example amendment"
+      ]
+    },
+    {
+      "id": "lab",
+      "name": "Rule lab",
+      "keywords": [
+        "shellfish",
+        "quahog"
+      ]
+    }
+  ]
+}

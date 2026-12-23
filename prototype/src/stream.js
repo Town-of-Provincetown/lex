@@ -172,7 +172,12 @@ function read(c,n,q='',scope='',target=null,requestedEdition=null,redirectedFrom
  $('#copy').onclick=async()=>{
   const b=activeBlock||start,num=b.owner||b.num
   const cited=groupFor.get(b)?.parent||b
-  const citation='Town of Provincetown, '+name+', '+(num?'§ '+num:titleAt(c,b.n))+' ('+displayDate+'). '+new URL(address(cited),location.href).href
+  const link=new URL(address(cited),location.href)
+  if(link.searchParams.get('embed')==='woodblock'){
+   link.searchParams.delete('embed')
+   link.searchParams.delete('layout')
+  }
+  const citation='Town of Provincetown, '+name+', '+(num?'§ '+num:titleAt(c,b.n))+' ('+displayDate+'). '+link.href
   try{await navigator.clipboard.writeText(citation);$('#copy').textContent='Citation copied'}catch{prompt('Copy citation',citation)}
  }
  if(typeof loadPublicHistory==='function'&&typeof isStaticEnvironment==='function'&&!isStaticEnvironment()){
