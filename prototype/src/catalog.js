@@ -64,13 +64,13 @@ function search(q,filter=''){
  const scope=filter?collections[filter][1]:'All collections'
  const summary=list.length+' matching passage'+(list.length===1?'':'s')
  const filters=['',...codes].map(c=>`
-  <a href="#search/${url}/${c}" ${filter===c?'aria-current="true"':''}>
+  <a class="wb-result" href="#search/${url}/${c}" ${filter===c?'aria-current="true"':''}>
    ${c?collections[c][0]:'@book-open@'}<span>${c?collections[c][1]:'All collections'}</span>
    <b>${c?counts[c]:hits.length}</b>
   </a>`).join('')
  const results=list.map(({b,first})=>{
   const {c,n,text}=b,start=Math.max(0,first-82),num=b.owner||b.num
-  return `<a class="hit" href="#match/${token(b)}/${url}/${filter}">
+  return `<a class="hit wb-result" href="#match/${token(b)}/${url}/${filter}">
    <small class="row">${collections[c][0]}${collections[c][1]}${num?`<strong>§ ${escapeHTML(num)}</strong>`:''}</small>
    <h3>${mark(titleAt(c,n),q)}</h3>
    <p>${start?'…':''}${mark(text.slice(start,start+235),q)}${text.length>start+235?'…':''}</p>
