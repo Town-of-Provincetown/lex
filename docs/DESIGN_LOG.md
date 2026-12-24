@@ -6,6 +6,8 @@ Lex is an unreviewed web prototype for Provincetown. The [build guide](../protot
 
 ## December 24, 2026 · Lex Home
 
+Home now names bylaws and regulations explicitly. The footer omits the duplicate Code catalog link on Home. At desktop and phone widths, check that Open the Library still reaches all four collections and the archived edition notice remains visible.
+
 Home introduces the public tools before readers choose a collection. Open the Library, Review or Rule Lab from Home, return through Woodblock’s menu and confirm a citation still opens the requested passage. The [shellfish pilot](../research/provincetown/SHELLFISH.md) illustrates computational law with one undersized quahog among 19 or 20. Lean 4 checked a property of the model. Readers still need to check the official sources and interpret the text. Should Home eventually link to a public, reproducible version of the proof?
 
 ## December 24, 2026 · Show Home before loading the reader
