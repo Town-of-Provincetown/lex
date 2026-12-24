@@ -4,6 +4,10 @@
 
 Lex is an unreviewed web prototype for Provincetown. The [build guide](../prototype/README.md) reproduces it without chat attachments. Use [product vision](PRODUCT_VISION.md) for user goals, [architecture](ARCHITECTURE.md) for the proposed system and [roadmap](../ROADMAP.md) for milestones. The [source register](../research/provincetown/SOURCES.md) and [shellfish pilot](../research/provincetown/SHELLFISH.md) document evidence and assumptions.
 
+## December 23, 2026 · Public Rule Lab in Woodblock
+
+Rule Lab now shows the undersized count and percentage for each container alongside the two size tests from the [Lean pilot](../research/provincetown/SHELLFISH.md). Display percentages are rounded. Decisions still use whole counts. Test one undersized quahog among 19, among 20, then in the first of two containers of ten. Editing either count returns to one container. Should readers be able to specify their own split?
+
 ## December 23, 2026 · Staff Structure and public Review
 
 [Decision 0011](decisions/0011-structure-staff.md) restricts Structure to authorized staff. Test an ordinary account, grant access, open the editor, then revoke access and revisit the route. Public Review compares the source wording with a hypothetical longer EV charging grace period. Check minutes 15, 16, 30 and 31, and follow the source citation. Should Review eventually offer additional examples?

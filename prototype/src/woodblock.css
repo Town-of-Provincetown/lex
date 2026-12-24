@@ -167,10 +167,34 @@ html[data-embed] .groupdialog .checks[data-kind=stop] {background:var(--wb-stop-
 .amendment-example #impact {background:var(--wb-soft,var(--surface-subtle));border-radius:var(--wb-round,8px);padding:4px 16px}
 .amendment-example #impact .row {padding:12px 0}
 .amendment-example #impact .row+.row {border-top:1px solid var(--l)}
-html[data-embed] body:has(.amendment-example) header:has(#account-slot a[href="#export-drafts"]) {display:none}
-html[data-embed] #view:has(.amendment-example) {padding-top:0}
+html[data-embed] body:has(.amendment-example,.rule-lab) header:has(#account-slot a[href="#export-drafts"]) {display:none}
+html[data-embed] #view:has(.amendment-example,.rule-lab) {padding-top:0}
 @media(max-width:780px){
  .amendment-example .two {grid-template-columns:minmax(0,1fr)}
  .amendment-example .scenario .two {gap:16px}
  .amendment-example .quote {font-size:15px;line-height:1.6}
+}
+
+/* Public Rule Lab */
+.rule-lab {--gap:clamp(16px,2vw,26px);display:grid;gap:var(--gap)}
+.rule-lab .row {flex-wrap:wrap}
+.rule-lab .wb-heading p,.lab-reading p {margin-top:6px;font-size:15px}
+.lab-grid,.lab-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap)}
+.lab-grid .panel {padding:var(--gap);gap:18px;grid-template-columns:minmax(0,1fr)}
+.lab-fields {gap:12px}
+.lab-fields input {width:100%;min-width:0;font-size:16px;border-radius:var(--wb-round,8px)}
+.lab-fields input[aria-invalid=true] {border-color:var(--wb-stop,#a3271c)}
+.rule-lab .cases button {flex:1 0 auto;justify-content:center;min-height:40px}
+.lab-reading,.lab-container,.lab-footer {border-top:1px solid var(--l);padding-top:16px}
+.lab-container {font-variant-numeric:tabular-nums;font-size:13px}
+.lab-container+.lab-container,.rule-lab #catch small {display:block;margin-top:14px}
+.rule-lab .shells {margin:12px 0;grid-template-columns:repeat(10,minmax(0,1fr));gap:clamp(3px,1vw,10px)}
+.rule-lab .shells svg {display:block;max-width:36px;margin:auto}
+.rule-lab .shells .small svg {color:var(--wb-warn,var(--pending-ink));fill:var(--wb-warn-soft,var(--pending-bg));stroke-width:2.25}
+.rule-lab .note {background:var(--wb-tint,var(--t));border-radius:var(--wb-round,8px)}
+@media(max-width:780px){
+ .lab-grid {grid-template-columns:minmax(0,1fr)}
+ .rule-lab .cases {gap:5px}
+ .rule-lab .cases button {padding:8px 5px;font-size:13px}
+ .lab-fields {font-size:13px}
 }

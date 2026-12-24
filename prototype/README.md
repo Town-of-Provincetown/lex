@@ -19,7 +19,7 @@ node src/test-links.cjs
 
 ## Where to work
 
-- shell.html holds navigation, shared styles, Review and Rule Lab. build.py combines it with the modules and assets.
+- shell.html holds navigation and shared styles. review.js and lab.js render public Review and Rule Lab. build.py combines it with the modules and assets.
 - catalog.js holds topic anchors, routing and passage search. Numeric offsets refer to the pinned source editions.
 - provisions.js recognizes headings and citations, scopes identifiers by collection, and renders previews and breadcrumbs.
 - stream.js joins likely continuations, renders one continuous collection and indexes incoming citations. Counts represent matching source passages. Implicit dependencies are outside this index.

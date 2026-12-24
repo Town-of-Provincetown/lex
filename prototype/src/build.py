@@ -20,6 +20,7 @@ def build_reader(baseline=False, out_dir=None, jurisdiction_dir=None):
     js_modules = [
         'woodblock.js',
         'review.js',
+        'lab.js',
         'provisions.js',
         'stream.js',
         'groups.js',
