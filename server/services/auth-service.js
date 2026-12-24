@@ -74,6 +74,7 @@ function formatUser(row) {
     email: row.email,
     displayName: row.display_name,
     isPlatformAdmin: Boolean(row.is_platform_admin),
+    isStructureStaff: Boolean(row.is_structure_staff),
   };
 }
 
@@ -163,7 +164,7 @@ async function loginLocal(pool, config, { email, password, existingSessionId = n
   }
 
   const userRes = await pool.query(
-    `SELECT id, email, display_name, password_hash, is_platform_admin, status
+    `SELECT id, email, display_name, password_hash, is_platform_admin, is_structure_staff, status
      FROM users
      WHERE lower(email) = lower($1)
      LIMIT 1`,
@@ -933,7 +934,7 @@ async function loginWithOidcIdentity(pool, config, identity, { existingSessionId
 
 async function adminListUsers(pool) {
   const usersRes = await pool.query(
-    `SELECT id, email, display_name, is_platform_admin, status, created_at, updated_at
+    `SELECT id, email, display_name, is_platform_admin, is_structure_staff, status, created_at, updated_at
      FROM users
      ORDER BY created_at ASC`
   );
@@ -963,6 +964,7 @@ async function adminListUsers(pool) {
     email: u.email,
     displayName: u.display_name,
     isPlatformAdmin: Boolean(u.is_platform_admin),
+    isStructureStaff: Boolean(u.is_structure_staff),
     status: u.status,
     createdAt: u.created_at,
     updatedAt: u.updated_at,
@@ -1090,7 +1092,7 @@ async function adminCreateUser(
   return created;
 }
 
-async function adminUpdateUser(pool, { actorUser, targetUserId, status, isPlatformAdmin }) {
+async function adminUpdateUser(pool, { actorUser, targetUserId, status, isPlatformAdmin, isStructureStaff }) {
   if (!isUuid(targetUserId)) {
     throw httpError(404, 'User not found');
   }
@@ -1100,7 +1102,10 @@ async function adminUpdateUser(pool, { actorUser, targetUserId, status, isPlatfo
   if (isPlatformAdmin !== undefined && typeof isPlatformAdmin !== 'boolean') {
     throw httpError(400, 'isPlatformAdmin must be a boolean');
   }
-  if (status === undefined && isPlatformAdmin === undefined) {
+  if (isStructureStaff !== undefined && typeof isStructureStaff !== 'boolean') {
+    throw httpError(400, 'isStructureStaff must be a boolean');
+  }
+  if (status === undefined && isPlatformAdmin === undefined && isStructureStaff === undefined) {
     throw httpError(400, 'No updates specified');
   }
 
@@ -1112,6 +1117,7 @@ async function adminUpdateUser(pool, { actorUser, targetUserId, status, isPlatfo
     const target = targetRes.rows[0];
 
     const nextStatus = status !== undefined ? status : target.status;
+    const nextStaff = isStructureStaff ?? target.is_structure_staff;
     const nextAdmin = isPlatformAdmin !== undefined ? isPlatformAdmin : Boolean(target.is_platform_admin);
 
     if (
@@ -1172,10 +1178,10 @@ async function adminUpdateUser(pool, { actorUser, targetUserId, status, isPlatfo
 
     const upd = await client.query(
       `UPDATE users
-       SET status = $2, is_platform_admin = $3, updated_at = now()
+       SET status = $2, is_platform_admin = $3, is_structure_staff = $4, updated_at = now()
        WHERE id = $1
-       RETURNING id, email, display_name, is_platform_admin, status, created_at, updated_at`,
-      [targetUserId, nextStatus, nextAdmin]
+       RETURNING id, email, display_name, is_platform_admin, is_structure_staff, status, created_at, updated_at`,
+      [targetUserId, nextStatus, nextAdmin, nextStaff]
     );
     const updated = upd.rows[0];
 
@@ -1189,6 +1195,8 @@ async function adminUpdateUser(pool, { actorUser, targetUserId, status, isPlatfo
         status: nextStatus,
         previousIsPlatformAdmin: Boolean(target.is_platform_admin),
         isPlatformAdmin: nextAdmin,
+        previousIsStructureStaff: target.is_structure_staff,
+        isStructureStaff: nextStaff,
       },
     });
 
@@ -1197,6 +1205,7 @@ async function adminUpdateUser(pool, { actorUser, targetUserId, status, isPlatfo
       email: updated.email,
       displayName: updated.display_name,
       isPlatformAdmin: Boolean(updated.is_platform_admin),
+      isStructureStaff: updated.is_structure_staff,
       status: updated.status,
       createdAt: updated.created_at,
       updatedAt: updated.updated_at,

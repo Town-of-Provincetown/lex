@@ -181,7 +181,7 @@ function exportDraftsView(){
 
  view.innerHTML=`<div class="auth-wrap stack">
   <div class="row between"><div><h1>Export browser-local drafts</h1><p class="muted">Create a portable <code>lex-draft-export/v1</code> archive without erasing local storage.</p></div>
-  <a class="btn" href="${isSignedIn()?'#import':'#structure'}">${isSignedIn()?'Go to Import →':'Back to Structure'}</a></div>
+  <a class="btn" href="${isSignedIn()?'#import':'#catalog'}">${isSignedIn()?'Go to Import →':'Back to Library'}</a></div>
   ${storageUnavailable?'<div class="panel pad" role="alert">Browser storage is unavailable in this session.</div>':''}
   <section class="panel pad stack">
    <h2>Discovered local drafts</h2>

@@ -100,3 +100,5 @@ ul.motions{list-style:disc}
 @media(max-width:780px){
  .pub-threeway{grid-template-columns:1fr}
 }
+body:not(.structure-staff) :is(a[href^="#structure"], [data-target="structure"]) {display:none}
+body:not(.structure-staff) .panel:has(#create-draft-btn) {display:none}

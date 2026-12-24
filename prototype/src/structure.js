@@ -1,12 +1,6 @@
 const editURL=b=>'#structure/'+token(b)
 const example=sections.get('g/4-2-1')
-const editorTab=$('nav a[href="#structure"]')
-editorTab.addEventListener('click',e=>{
- if(!$('#law')||!activeBlock||e.ctrlKey||e.metaKey||e.shiftKey)return
- e.preventDefault()
- location.hash=editURL(activeBlock)
-})
-function structure(){
+export function structure(){
  syncReader=null
  if(modal.open)modal.close()
  input.value=''
@@ -25,15 +19,19 @@ function structure(){
  const option=(value,label,active)=>`<option value="${value}" ${active?'selected':''}>${escapeHTML(label)}</option>`
  let previousTopic=''
  view.innerHTML=`<div class="editwrap">
-  <div class="row between"><h1>Structure editor</h1><span class="tag">Source text locked</span></div>
-  <div class="tools">
-   <label>Collection<select id="collection">${codes.map(k=>option(k,collections[k][1],k===c)).join('')}</select></label>
-   <label>Jump to topic<select id="topic">${topics[c].map(([p,name])=>option(p,name,titleAt(c,anchor.n)===name)).join('')}</select></label>
-   <a href="#structure/g/4-2-1" id="example" class="link">Try § 4-2-1 →</a>
+  <div class="row between wb-heading"><div><h1>Structure editor</h1>
+   <p class="editor-intro">Organize passages in a private draft. The wording and citations stay intact.</p></div>
+   <span class="tag wb-status">Source text locked</span></div>
+  <div class="tools wb-toolbar">
+   <label class="wb-field">Collection<select id="collection">${codes.map(k=>option(k,collections[k][1],k===c)).join('')}</select></label>
+   <label class="wb-field">Jump to topic<select id="topic">${topics[c].map(([p,name])=>option(p,name,titleAt(c,anchor.n)===name)).join('')}</select></label>
+   <a href="#structure/g/4-2-1" id="example" class="link wb-button">Try § 4-2-1 →</a>
   </div>
   <div class="editgrid">
-   <section class="panel sourcepane">
-    <div class="row between selbar"><b id="count" role="status">Select adjacent blocks</b><button class="link" id="clear">Clear</button></div>
+   <section class="panel sourcepane wb-card">
+    <div class="row between selbar"><h2>Source blocks</h2>
+     <span id="count" role="status"></span><button class="link wb-link" id="clear">Clear</button>
+     <button class="selection-jump wb-link" type="button">Selection ↓</button></div>
     <div class="sourceblocks" role="group" aria-label="Source blocks">${stream.map((b,i)=>{
      const topic=titleAt(c,b.n)
      const heading=previousTopic===topic?'':`<h3>${topic}</h3>`
@@ -41,14 +39,30 @@ function structure(){
      return heading+`<label class="pick ${b.kind}" data-i="${i}"><input type="checkbox" value="${i}"><span>${escapeHTML(text(b))}</span></label>`
     }).join('')}</div>
    </section>
-   <aside class="panel pad stack inspector"></aside>
+   <aside class="panel pad stack inspector wb-card" aria-label="Selection and draft"></aside>
   </div></div>`
  const pane=$('.sourceblocks'),inspector=$('.inspector'),labels=[...pane.querySelectorAll('.pick')]
+ $('.selection-jump').onclick=()=>{
+  inspector.scrollIntoView({block:'start'})
+  $('#format').focus({preventScroll:true})
+ }
  const row=b=>labels[positions.get(b)]
  const box=b=>row(b).querySelector('input')
+ // The shared kit and fonts can finish loading after the first jump.
+ // Keep the current anchor visible when wrapping changes on resize.
+ const alignSource=()=>{pane.scrollTop=row(anchor).offsetTop}
+ if(new URLSearchParams(location.search).get('embed')==='woodblock'){
+  let width=pane.clientWidth
+  const observer=new ResizeObserver(()=>{
+   if(!pane.isConnected){observer.disconnect();return}
+   if(width!==pane.clientWidth){width=pane.clientWidth;alignSource()}
+  })
+  observer.observe(pane)
+  document.fonts.ready.then(()=>{if(pane.isConnected)alignSource()})
+ }
  const jump=b=>{
   anchor=b
-  pane.scrollTop=Math.max(0,row(b).offsetTop-32)
+  alignSource()
   $('#topic').value=topics[c].filter(([p])=>p<=b.n).at(-1)[0]
   labels.forEach(el=>el.classList.remove('here'))
   row(b).classList.add('here')
@@ -87,11 +101,11 @@ function structure(){
   const items=selectedItems()
   const first=items[0]||anchor
   const error=journal.invalid?'Saved history could not be verified. Editing disabled.':groupError(items,format)
-  $('#count').textContent=items.length?items.length+' selected':'Select adjacent blocks'
+  $('#count').textContent=items.length?items.length+' selected':current?current.items.length+' grouped':'None selected'
   $('#clear').disabled=!items.length&&!current
   const shortcuts=c==='g'&&!groupFor.has(example)&&!groupFor.has(streams.g[positions.get(example)+1])
-  inspector.innerHTML=`<div class="row between"><h2>${current?'Saved group':'Selection'}</h2><a class="link" id="inlibrary" href="${address(first)}">Library →</a></div>
-   <div class="muted">${escapeHTML(label(first))} · ${collections[c][2]}</div>
+  inspector.innerHTML=`<div class="row between selection-title"><h2>${current?'Saved group':'Selection'}</h2><a class="link" id="inlibrary" href="${address(first)}">Library →</a></div>
+   <div class="muted selection-meta">${escapeHTML(label(first))} · ${collections[c][2]}</div>
    <div id="sync-status" class="stack" role="status" aria-live="polite" ${typeof isSignedIn==='function'&&isSignedIn()?'':'hidden'}></div>
    ${typeof isSignedIn==='function'&&isSignedIn()?`<div class="server-draft-bar stack">
     <div class="row between"><b style="font-size:13px">${escapeHTML(syncState.document?syncState.document.title:(syncState.title||collections[c][1]+' draft'))}</b>
@@ -99,22 +113,22 @@ function structure(){
     <div class="row between"><button type="button" class="link" id="new-server-draft">New blank draft</button><a class="link" href="#drafts">All drafts →</a></div>
    </div>`:''}
    ${current?`<div class="checks" role="status">${types.get(current.type)} · ${current.items.length} blocks</div>
-   <a class="btn primary" href="${address(current.parent||first)}">Read grouped text →</a>
-   <label>Change structural type<select id="format">${formats}</select></label>
+   <a class="btn primary wb-button" data-kind="primary" href="${address(current.parent||first)}">Read grouped text →</a>
+   <label class="wb-field">Change structural type<select id="format">${formats}</select></label>
    <p role="status" class="validation">Choose another type to preview a change.</p>
-   <button class="btn primary" id="group" disabled>Preview change</button>
-   <button class="btn" id="undo">${current.id<0?'Remove from draft':current.before?'Undo type change':'Undo grouping'}</button><button class="link" id="new">Start another group</button>`:
-   `<p class="hint">Select adjacent blocks or one heading, note or paragraph. Shift-click the last block to select a range.</p>
-   ${shortcuts&&!items.length&&first.owner==='4-2-1'?'<button class="btn" id="all">Select all 8 motions</button>':''}
-   <label>Display as<select id="format">${formats}</select></label>
+   <button class="btn primary wb-button" data-kind="primary" id="group" disabled>Preview change</button>
+   <button class="btn wb-button" id="undo">${current.id<0?'Remove from draft':current.before?'Undo type change':'Undo grouping'}</button><button class="link" id="new">Start another group</button>`:
+   `<p class="hint">Choose adjacent blocks to group them, or one block to set its type. <span class="range-hint">Shift-click to select a range.</span></p>
+   ${shortcuts&&!items.length&&first.owner==='4-2-1'?'<button class="btn wb-button" id="all">Select all 8 motions</button>':''}
+   <label class="wb-field">Display as<select id="format">${formats}</select></label>
    <p class="muted">${isList(format)?'Keep printed labels and cite the parent provision.':'Keep each section and citation intact.'}</p>
-   <p role="status" class="validation">${error||'✓ Adjacent blocks in source order'}</p>
-   ${items.length>1&&error.startsWith('Fill')?'<button class="btn" id="fill">Select everything between</button>':''}
-   <button class="btn primary" id="group" ${error?'disabled':''}>Preview grouping</button>`}
-   <label>Saved groups · ${groups.size}<select id="saved" ${groups.size?'':'disabled'}><option value="">Choose a group</option>${[...groups].map((g,i)=>option(i,label(g.items[0])+' · '+text(g.items[0]).slice(0,46),g===current)).join('')}</select></label>
-   <div id="batch"></div><h2>Private draft history</h2>
+   <p role="status" class="validation" ${!items.length&&!journal.invalid?'hidden':''}>${error||'✓ Adjacent blocks in source order'}</p>
+   ${items.length>1&&error.startsWith('Fill')?'<button class="btn wb-button" id="fill">Select everything between</button>':''}
+   <button class="btn primary wb-button" data-kind="primary" id="group" ${error?'disabled':''}>Preview grouping</button>`}
+   <label class="wb-field saved-groups">Saved groups · ${groups.size}<select id="saved" ${groups.size?'':'disabled'}><option value="">Choose a group</option>${[...groups].map((g,i)=>option(i,label(g.items[0])+' · '+text(g.items[0]).slice(0,46),g===current)).join('')}</select></label>
+   <div id="batch"></div><h2 class="history-title">Private draft history</h2>
    <small>${collections[c][1]} · ${edition[c]} · Separate from legislative history</small>
-   ${latest&&latest!==current?'<button id="lastEdit" class="btn">Undo last edit</button>':''}
+   ${latest&&latest!==current?'<button id="lastEdit" class="btn wb-button">Undo last edit</button>':''}
    <div class="events">${journal.log.slice().reverse().map(({event,change},i)=>{
     const before=types.get(change.before?.type)||'Source blocks',after=types.get(change.type)
     return `<button class="event" data-id="${journal.log.length-1-i}"><b>${event.undo!==undefined?'Undo · '+after+' → '+before:(event.legacy?'Imported · ':'')+before+' → '+after}</b>
@@ -178,18 +192,18 @@ function structure(){
   if(groupError(items,format,current))return
   const list=isList(format),tag=format==='group'?'div':format,child=list?'li':'span'
   const dialog=document.createElement('dialog')
-  dialog.className='groupdialog'
+  dialog.className='groupdialog wb-dialog'
   dialog.setAttribute('aria-label','Preview grouping')
   dialog.innerHTML=`<div class="dialogtop"><small>${collections[c][1]} · ${items.length} blocks</small><h2>${types.get(format)+(list?' · § '+listParent(items).num:'')}</h2></div>
    <div class="excerpt"><${tag} class="${list?'motions':format==='group'?'visualgroup':'editorial'}">${items.map(b=>`<${child} data-item>${escapeHTML(text(b))}</${child}>`).join('')}</${tag}></div>
-   <div class="dialogend stack"><div class="checks" role="status">✓ Exact text and order verified</div><div class="row between"><button class="btn" id="back">Back</button><button class="btn primary" id="apply">Apply to draft</button></div></div>`
+   <div class="dialogend stack"><div class="checks wb-notice" role="status">✓ Exact text and order verified</div><div class="row between"><button class="btn wb-button" id="back">Back</button><button class="btn primary wb-button" data-kind="primary" id="apply">Apply to draft</button></div></div>`
   document.body.append(dialog)
   dialog.onclose=()=>dialog.remove()
   dialog.showModal()
   function verify(){
    const nodes=[...dialog.querySelector('.excerpt').firstElementChild.children]
    const valid=!groupError(items,format,current)&&nodes.length===items.length&&nodes.every((el,i)=>el.textContent===text(items[i]))
-   if(!valid){dialog.querySelector('.checks').textContent='Verification failed. Review the selection.';$('#apply').disabled=true}
+   if(!valid){dialog.querySelector('.checks').dataset.kind='stop';dialog.querySelector('.checks').textContent='Verification failed. Review the selection.';$('#apply').disabled=true}
    return valid
   }
   verify()
@@ -197,7 +211,7 @@ function structure(){
   $('#apply').onclick=()=>{
    if(!verify())return
    const g=applyType(items,format,current)
-   if(!g){dialog.querySelector('.checks').textContent='History changed. Reload before editing.';return}
+   if(!g){dialog.querySelector('.checks').dataset.kind='stop';dialog.querySelector('.checks').textContent='History changed. Reload before editing.';return}
    dialog.close();reflect();showSaved(g)
    $('#undo').focus({preventScroll:true})
   }

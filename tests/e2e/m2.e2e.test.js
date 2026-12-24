@@ -148,6 +148,10 @@ suite('Milestone 2 POST 555 CMR 3.00 Multi-User Playwright E2E Suite', { timeout
 
       try {
         await page.goto(`${srv.baseUrl}/`);
+        await page.waitForSelector('.lex-home');
+        assert.match(await page.locator('.home-model').innerText(), /Lean 4/);
+        assert.equal(await page.evaluate(() => document.body.scrollWidth), width);
+        await page.goto(`${srv.baseUrl}/#library`);
         await page.waitForSelector('#block-4-1-1');
         await page.waitForSelector('#header-signin');
 

@@ -4,6 +4,46 @@
 
 Lex is an unreviewed web prototype for Provincetown. The [build guide](../prototype/README.md) reproduces it without chat attachments. Use [product vision](PRODUCT_VISION.md) for user goals, [architecture](ARCHITECTURE.md) for the proposed system and [roadmap](../ROADMAP.md) for milestones. The [source register](../research/provincetown/SOURCES.md) and [shellfish pilot](../research/provincetown/SHELLFISH.md) document evidence and assumptions.
 
+## December 24, 2026 · Lex Home
+
+Home introduces the public tools before readers choose a collection. Open the Library, Review or Rule Lab from Home, return through Woodblock’s menu and confirm a citation still opens the requested passage. The [shellfish pilot](../research/provincetown/SHELLFISH.md) illustrates computational law with one undersized quahog among 19 or 20. Lean 4 checked a property of the model. Readers still need to check the official sources and interpret the text. Should Home eventually link to a public, reproducible version of the proof?
+
+## December 24, 2026 · Show Home before loading the reader
+
+[Decision 0012](decisions/0012-staged-home.md) lets people read Home before the archive and search index are ready. Hold the data request, open the Library, then release it and search for parking. Verify that a failed request offers the same destination in the portable reader. Would longer editions benefit from moving index construction to a worker?
+
+## December 24, 2026 · Search results and collection filters
+
+The collection list now shows counts for the current query. Refining the text keeps the active filter, and returning from a match restores focus to the selected passage. Try parking in Parking and Traffic, open a result and return, then search for wetlands in the same collection. Check the option to broaden the search and the separate empty state for no matches across the library. Should a future search include archived editions as an explicit option?
+
+## December 23, 2026 · Continuous Code Reader
+
+Readers need to copy the passage in view without scrolling to the beginning of an edition. Keep the section path, source or results link and citation action together. Align the selected passage after the Woodblock header appears and when column width changes. Preserve printed wording, edition links and grouped citations. Verify Review → § 4-10-3 → Copy citation, switch to § 4-10-2, then test a round trip from Zoning § 5300 through its references. Should readers be able to hide both side panels for uninterrupted reading?
+
+## December 23, 2026 · Public Rule Lab in Woodblock
+
+Rule Lab now shows the undersized count and percentage for each container alongside the two size tests from the [Lean pilot](../research/provincetown/SHELLFISH.md). Display percentages are rounded. Decisions still use whole counts. Test one undersized quahog among 19, among 20, then in the first of two containers of ten. Editing either count returns to one container. Should readers be able to specify their own split?
+
+## December 23, 2026 · Staff Structure and public Review
+
+[Decision 0011](decisions/0011-structure-staff.md) restricts Structure to authorized staff. Test an ordinary account, grant access, open the editor, then revoke access and revisit the route. Public Review compares the source wording with a hypothetical longer EV charging grace period. Check minutes 15, 16, 30 and 31, and follow the source citation. Should Review eventually offer additional examples?
+
+## December 23, 2026 · Structure in WoodBlock
+
+The shared toolbar and fields put collection and topic selection above the locked source. A phone shortcut focuses the format selector. Resizing the source pane realigns the current block, so a change in line wrapping keeps the editor on the selected passage. The static editor retains draft export in the inspector.
+
+Run WoodBlock's scripts/structure-test.cjs against the paired builds. Resize at § 4-2-1, select eight motions, check their text in the preview, go back, apply and undo. Run the standalone Structure and editorial checks for citation scope and saved history. Should the editor remember the last passage between sessions?
+
+## December 23, 2026 · Library in WoodBlock
+
+The Library puts municipal code search above four illustrated collections. WoodBlock supplies the controls, spacing, colors and reading width. The archive warning stays visible on the catalog. Static draft export moves to the footer while browsing. The standalone reader retains its navigation.
+
+Test with WoodBlock's scripts/lex-test.cjs at 1280, 390 and 320 pixels. Filter a parking search, clear it to return to the catalog, and open a passage to copy its standalone citation. On phones, check the collection selector. Should a future version remember that selection when returning from a passage?
+
+## December 23, 2026 · WoodBlock reader
+
+[Decision 0010](decisions/0010-woodblock.md) keeps the catalog and reader in the Town shell. Test Library → Rule lab → Back, search from Review, then copy a citation on desktop and mobile. Should the shell eventually support edition-specific links beyond its current section routes?
+
 ## December 20, 2026 · Interrupted publication
 
 A lost upload response can leave a healthy release online. [Railway verification](../scripts/railway-release.sh) checks the new deployment ID around the readiness probe. Pages checks both published files even if the upload response fails. Test with `bash scripts/railway-release.sh test` and `bash scripts/request_test.sh`. A changed deployment during verification still needs investigation.

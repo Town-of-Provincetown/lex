@@ -33,7 +33,7 @@ function createRouter({
     }
   });
 
-  router.post('/', requireAuth, requireCsrf, async (req, res, next) => {
+  router.post('/', requireAuth, requireCsrf, defaultAuth.requireStructureStaff, async (req, res, next) => {
     try {
       const pool = getPool(req);
       const config = getConfig(req);
@@ -50,7 +50,7 @@ function createRouter({
     }
   });
 
-  router.post('/reverse', requireAuth, requireCsrf, async (req, res, next) => {
+  router.post('/reverse', requireAuth, requireCsrf, defaultAuth.requireStructureStaff, async (req, res, next) => {
     try {
       const pool = getPool(req);
       const config = getConfig(req);

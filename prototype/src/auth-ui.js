@@ -4,6 +4,8 @@ function activeWorkspaceObj(){
 }
 
 function renderAccountHeader(){
+ editorTab.hidden=!canUseStructure()
+ document.body.classList.toggle('structure-staff',canUseStructure())
  const slot=$('#account-slot')
  if(!slot)return
  if(authState.staticMode){
@@ -16,7 +18,8 @@ function renderAccountHeader(){
  }
  const ws=activeWorkspaceObj()
  const wsBadge=ws?` · ${escapeHTML(ws.name)}`:''
- slot.innerHTML=`<a class="btn acct-btn" href="#post-review" id="header-post-review">POST Review</a>
+ slot.innerHTML=`${canUseStructure()&&window.parent!==window?'<a class="btn acct-btn" href="#structure">Structure</a>':''}
+  <a class="btn acct-btn" href="#post-review" id="header-post-review">POST Review</a>
   <a class="btn acct-btn" href="#publish" id="header-publish">Publish</a>
   <a class="btn acct-btn" href="#drafts" id="header-drafts">Drafts</a>
   <a class="btn acct-btn acct-user" href="#account" id="header-account">${escapeHTML(authState.user.displayName)}${wsBadge}</a>
@@ -289,8 +292,8 @@ async function accountView(notice=''){
   view.innerHTML=`<div class="auth-wrap stack">
    <h1>Account &amp; Offline Mode</h1>
    <section class="panel pad stack">
-    <p class="muted">You are viewing a static/offline build of Lex. Public reading, search, Structure, Review, and Rule Lab work locally in your browser.</p>
-    <div class="row"><a class="btn primary" href="#export-drafts">Export browser-local drafts</a><a class="btn" href="#structure">Open Structure editor</a></div>
+    <p class="muted">You are viewing a static/offline build of Lex. Public reading, search, Review, and Rule Lab work locally. Structure requires staff sign-in on hosted Lex.</p>
+    <div class="row"><a class="btn primary" href="#export-drafts">Export browser-local drafts</a></div>
    </section>
   </div>`
   return

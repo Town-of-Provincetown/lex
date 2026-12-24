@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "id": "lex",
+  "name": "Lex",
+  "entry": "./",
+  "sections": [
+    {
+      "id": "home",
+      "name": "Home",
+      "keywords": [
+        "computational law",
+        "Lean 4"
+      ]
+    },
+    {
+      "id": "catalog",
+      "name": "Library",
+      "template": "workspace"
+    },
+    {
+      "id": "review",
+      "name": "Review",
+      "keywords": [
+        "example amendment"
+      ]
+    },
+    {
+      "id": "lab",
+      "name": "Rule Lab",
+      "keywords": [
+        "shellfish",
+        "quahog"
+      ]
+    }
+  ]
+}

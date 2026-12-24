@@ -24,13 +24,14 @@ function outline(c){
   const label=e.status==='adopted_pending_effective'?`Adopted (effective ${e.effectiveDate||e.editionDate})`:(e.status==='superseded'?`Archived ${e.editionDate}`:`Effective ${e.editionDate}`)
   return `<a class="topic row between" href="#code/${escapeHTML(e.editionDate)}/${c}/${escapeHTML(firstId)}"><span>${escapeHTML(label)}</span></a>`
  }).join('')}</div>`:''
- return `<section class="book"><a class="booktop row" href="${href(c,1)}"><span class="ico">${icon}</span><span><h2>${name}</h2><small>${date}</small></span></a>${edLinks}${topics[c].map(([p,title])=>`<a class="topic row between" href="${href(c,p)}"><span>${title}</span></a>`).join('')}</section>`
+ return `<section class="book wb-card"><a class="booktop row" href="${href(c,1)}">
+ <svg class="collection-print" aria-hidden="true" viewBox="0 0 180 88"><use href="#print-${c}"/></svg><span class="ico">${icon}</span><span><h2>${name}</h2><small>${date}</small></span><span class="open-book" aria-hidden="true">→</span></a>${edLinks}${topics[c].map(([p,title])=>`<a class="topic row between" href="${href(c,p)}"><span>${title}</span></a>`).join('')}</section>`
 }
 function home(){
- view.innerHTML=`<section class="hero">SKYLINE<div class="intro"><h1>Municipal code library</h1><p>Provincetown, Massachusetts &nbsp; · &nbsp; 4 collections</p></div></section>
+ view.innerHTML=`<section class="hero" data-slot="heading">SKYLINE<div class="intro"><h1>Municipal code library</h1><p>Provincetown, Massachusetts &nbsp; · &nbsp; 4 collections</p></div></section>
  <div class="quick row"><b>Quick links</b>${[['Resident parking','p/20'],['EV charging','p/21'],['Mooring permits','h/27'],['Wetlands','g/46'],['Zoning map','z/129'],['Quahog size test','lab']].map(([t,u])=>`<a href="${u==='lab'?'#lab':href(u[0],+u.slice(2))}">${t}</a>`).join('')}</div>
  <label class="jump">Browse by collection<select id="jump"><option value="">All collections</option>${codes.map(c=>'<option value="'+c+'">'+collections[c][1]+'</option>').join('')}</select></label>
- <div class="catalog panel">${codes.map(c=>outline(c)).join('')}</div>`
+ <div class="catalog panel wb-grid">${codes.map(c=>outline(c)).join('')}</div>`
  $('#jump').onchange=e=>document.querySelectorAll('.catalog .book').forEach((el,i)=>el.hidden=!!e.target.value&&codes[i]!==e.target.value)
 }
 const terms=q=>[...new Set(tidy(q.toLowerCase().replace(/§/g,'').replace(/[–—]/g,'-')).split(' ').filter(Boolean))]
@@ -40,27 +41,79 @@ function mark(s,q){
  let r=new RegExp('('+w.join('|')+')','ig')
  return s.split(r).map((v,i)=>i%2?'<mark>'+escapeHTML(v)+'</mark>':escapeHTML(v)).join('')
 }
+let lastResult=''
 function search(q,filter=''){
+ syncReader=null
+ activeBlock=null
+ const filterFocused=document.activeElement.matches('.filters a')
  const w=terms(q),phrase=w.join(' '),hits=[]
  for(const r of rows){
-  if(!w.every(x=>r.low.includes(x)))continue
+  if(!w.length||!w.every(x=>r.low.includes(x)))continue
   const pos=r.low.indexOf(phrase),first=pos>=0?pos:r.low.indexOf(w[0])
   const score=(r.b.num===phrase?200:0)+(pos>=0?50:0)+(first===0?10:0)
   hits.push({...r,first,score})
  }
  if(phrase==='411')for(const c of codes){
   const b=sections.get(c+'/4-1-1')
-  if(b)hits.push({b,first:0,score:250})
+  if(b&&!hits.some(hit=>hit.b===b))hits.push({b,first:0,score:250})
  }
  hits.sort((a,b)=>b.score-a.score)
  const list=hits.filter(r=>!filter||r.b.c===filter),url=encodeURIComponent(q)
- shell(null,0,`<div class="row between"><a class="row link" href="#catalog">@arrow-left@ Full index</a><span role="status">${list.length} matching passages</span></div>
- <div class="cases filters">${['',...codes].map(c=>`<a class="btn ${filter===c?'primary':''}" href="#search/${url}/${c}">${c?collections[c][1]:'All'} · ${hits.filter(r=>!c||r.b.c===c).length}</a>`).join('')}</div>
- <div class="panel results">${list.map(({b,first})=>{
- const {c,n,text}=b,start=Math.max(0,first-82)
- return `<a class="hit" href="#match/${token(b)}/${url}/${filter}"><small>${collections[c][1]}${b.owner?' · § '+b.owner:''}</small><h3>${mark(titleAt(c,n),q)}</h3><p>${start?'…':''}${mark(text.slice(start,start+235),q)}${text.length>start+235?'…':''}</p></a>`}).join('')||'<p class="pad">No matching passages. Try fewer words or select All.</p>'}</div>`,'Search results')
+ const counts=Object.fromEntries(codes.map(c=>[c,0]))
+ for(const {b} of hits)counts[b.c]++
+ const scope=filter?collections[filter][1]:'All collections'
+ const summary=list.length+' matching passage'+(list.length===1?'':'s')
+ const filters=['',...codes].map(c=>`
+  <a href="#search/${url}/${c}" ${filter===c?'aria-current="true"':''}>
+   ${c?collections[c][0]:'@book-open@'}<span>${c?collections[c][1]:'All collections'}</span>
+   <b>${c?counts[c]:hits.length}</b>
+  </a>`).join('')
+ const results=list.map(({b,first})=>{
+  const {c,n,text}=b,start=Math.max(0,first-82),num=b.owner||b.num
+  return `<a class="hit" href="#match/${token(b)}/${url}/${filter}">
+   <small class="row">${collections[c][0]}${collections[c][1]}${num?`<strong>§ ${escapeHTML(num)}</strong>`:''}</small>
+   <h3>${mark(titleAt(c,n),q)}</h3>
+   <p>${start?'…':''}${mark(text.slice(start,start+235),q)}${text.length>start+235?'…':''}</p>
+   <span class="open-hit" aria-hidden="true">@arrow-right@</span>
+  </a>`
+ }).join('')
+ const empty=`<div class="search-empty">
+  <h2>No matching passages</h2>
+  ${hits.length?`<p>Other collections have matches for “${escapeHTML(q)}”.</p>
+    <a class="btn wb-button" href="#search/${url}/">Search all collections (${hits.length})</a>`:
+   '<p>Try fewer words or a section number such as 4-1-1.</p><button class="btn wb-button" id="edit-query">Edit search</button>'}
+ </div>`
+ view.innerHTML=`<div class="workspace search-workspace">
+  <div class="crumbs"><a href="#catalog">@arrow-left@ Library</a><span aria-hidden="true">/</span> Search results</div>
+  <aside class="panel filters" aria-label="Filter by collection"><h2>Collection</h2>${filters}</aside>
+  <section class="search-list" aria-label="Search results">
+   <div class="result-count"><h1>${summary}</h1><span class="muted">${scope}</span></div>
+   <div class="panel results">${results||empty}</div>
+  </section>
+ </div>`
+ $('#search-status').textContent=summary+' in '+scope
+ input.setAttribute('aria-label','Search '+scope)
+ const edit=$('#edit-query')
+ if(edit)edit.onclick=()=>{input.focus();input.select()}
+ if(filterFocused) $('.filters [aria-current]').focus({preventScroll:true})
+ const panel=$('.results')
+ panel.onclick=e=>{
+  const hit=e.target.closest('.hit')
+  if(hit&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey)lastResult=hit.hash
+ }
+ if(lastResult){
+  const previous=Array.from(panel.children).find(el=>el.hash===lastResult)
+  lastResult=''
+  if(previous){
+   previous.focus({preventScroll:true})
+   previous.scrollIntoView({block:'nearest'})
+  }
+ }
 }
- function library(hash){
+function library(hash){
+ input.setAttribute('aria-label','Search all four collections')
+ $('#search-status').textContent=''
+ if(!hash.startsWith('match/')&&!hash.startsWith('search/'))lastResult=''
  if(modal.open)modal.close()
  if(!restore&&trail.length&&trail.at(-1).hash===('#'+(hash||'library')))restore=trail.pop()
  if(!hash.startsWith('code/')&&!restore)trail=[]
@@ -75,7 +128,11 @@ function search(q,filter=''){
   let q=''
   try{q=decodeURIComponent(encoded)}catch{}
   const b=blocks.get(k+'/'+id)
-  if(b){input.value=q;return read(k,b.n,q,codes.includes(scope)?scope:'',b)}
+  if(b){
+   input.value=q
+   if(codes.includes(scope))input.setAttribute('aria-label','Search '+collections[scope][1])
+   return read(k,b.n,q,codes.includes(scope)?scope:'',b)
+  }
  }
  if(hash.startsWith('code/')){
   const [,date,k,...rest]=hash.split('/')
@@ -102,10 +159,18 @@ function search(q,filter=''){
 let timer
 function submit(){
  clearTimeout(timer)
- const q=tidy(input.value),dest=q?'#search/'+encodeURIComponent(q):'#library'
+ const q=tidy(input.value)
+ if(!q && window.woodblockKit?.embedded){
+  window.woodblockKit.replaceHash('catalog')
+  return
+ }
+ const parts=location.hash.split('/')
+ const code=parts[0]==='#search'?parts[2]:parts[0]==='#match'?parts[4]:''
+ const scope=codes.includes(code)?code:''
+ const dest=q?'#search/'+encodeURIComponent(q)+(scope?'/'+scope:''):'#library'
  if(location.hash.startsWith('#search/'))history.replaceState(null,'',dest)
- else if(location.hash!==dest)location.hash=dest
- scrollTo(0,0);if(q)search(q);else read("g",12,"","")
+ else if(location.hash!==dest){location.hash=dest;return}
+ scrollTo(0,0);if(q)search(q,scope);else read("g",12,"","")
 }
 form.onsubmit=e=>{e.preventDefault();submit()}
 input.oninput=()=>{clearTimeout(timer);timer=setTimeout(submit,135)}

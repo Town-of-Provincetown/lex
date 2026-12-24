@@ -92,6 +92,7 @@ async function attachSession(req, res, next) {
          u.email,
          u.display_name,
          u.is_platform_admin,
+         u.is_structure_staff,
          u.status AS user_status
        FROM sessions s
        JOIN users u ON u.id = s.user_id
@@ -145,6 +146,7 @@ async function attachSession(req, res, next) {
       email: row.email,
       displayName: row.display_name,
       isPlatformAdmin: Boolean(row.is_platform_admin),
+      isStructureStaff: Boolean(row.is_structure_staff),
     };
     req.session = {
       id: row.session_id,
@@ -157,6 +159,13 @@ async function attachSession(req, res, next) {
   } catch (err) {
     return next(err);
   }
+}
+
+function requireStructureStaff(req, res, next) {
+  if (!req.user?.isPlatformAdmin && !req.user?.isStructureStaff) {
+    return res.status(403).json({ error: 'Structure requires staff access' });
+  }
+  return next();
 }
 
 function requireAuth(req, res, next) {
@@ -252,6 +261,7 @@ module.exports = {
   extractRequestOrigin,
   attachSession,
   requireAuth,
+  requireStructureStaff,
   requireSameOrigin,
   requireCsrf,
   requireWorkspaceCapability,

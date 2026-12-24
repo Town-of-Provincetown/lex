@@ -18,12 +18,13 @@ test('clean-DB migrations create schema, enforce constraints, and are idempotent
       '0001_initial.sql',
       '0002_milestone2_post_review.sql',
       '0003_milestone3_publication.sql',
+      '0004_structure_staff.sql',
     ]);
-    assert.equal(first.latestVersion, 3);
+    assert.equal(first.latestVersion, 4);
 
     const status = await getMigrationStatus({ pool });
     assert.equal(status.upToDate, true);
-    assert.equal(status.appliedLatest, 3);
+    assert.equal(status.appliedLatest, 4);
 
     const second = await runMigrations({ pool });
     assert.deepEqual(second.applied, []);

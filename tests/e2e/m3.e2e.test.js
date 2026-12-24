@@ -334,7 +334,10 @@ suite('Milestone 3 Complete In-App Publication & Enacted Amendment Playwright E2
         await page.click('#setup-submit');
         await page.waitForSelector('#header-account');
         const uid = await page.evaluate(() => authState.user.id);
-        if (email === editorEmail) editorUserId = uid;
+        if (email === editorEmail) {
+          editorUserId = uid;
+          await db.pool.query('UPDATE users SET is_structure_staff = true WHERE id = $1', [uid]);
+        }
         else if (email === reviewerEmail) reviewerUserId = uid;
         else if (email === publisherEmail) publisherUserId = uid;
       }

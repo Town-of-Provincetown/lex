@@ -52,11 +52,13 @@ function updateNavigation(c,b){
  const old=branch?.querySelector('.current'),link=(branch&&num)?branch.querySelector('[href="#code/'+edDate+'/'+c+'/'+num+'"]'):null
  if(old!==link){
   old?.classList.remove('current')
+  old?.removeAttribute('aria-current')
   if(link){
    link.classList.add('current')
    if(link.offsetTop<branch.scrollTop||link.offsetTop+link.offsetHeight>branch.scrollTop+branch.clientHeight)branch.scrollTop=link.offsetTop-80
   }
  }
+ link?.setAttribute('aria-current','location')
 }
 function editionBannersHTML(c,edDate,edInfo,start,redirectedFrom){
  const parts=[]
@@ -132,19 +134,31 @@ function read(c,n,q='',scope='',target=null,requestedEdition=null,redirectedFrom
  const draftNote=(typeof isSignedIn==='function'&&isSignedIn()&&syncState.document&&syncState.collection===c)
   ?` · Proposed draft: ${escapeHTML(syncState.document.title)} (Rev ${syncState.document.currentRevisionNumber})`:''
  const banners=editionBannersHTML(c,edDate,edInfo,start,redirectedFrom)
- shell(c,start.n,`<div class="panel sheet"><article><div class="streammeta row between"><span>${escapeHTML(displayDate)} edition · ${escapeHTML(edStatusLabel)} · Unreviewed extraction${draftNote} ${dirty(c)?'<a class="link" href="#structure/'+token(start)+'">Proposed draft preview</a>':''}</span><button class="btn" id="copy">@copy@ Copy citation</button></div>${banners}<div id="law">${html}</div></article></div>`,null,start)
+ shell(c,start.n,`<div class="panel sheet"><article><div class="streammeta row between"><span>${escapeHTML(displayDate)} edition · ${escapeHTML(edStatusLabel)} · Unreviewed extraction${draftNote} ${dirty(c)?'<a class="link" href="#structure/'+token(start)+'">Proposed draft preview</a>':''}</span></div>${banners}<div id="law">${html}</div></article></div>`,null,start)
  const law=$('#law')
  if(isBaseStream||(edInfo?.status==='effective'&&edDate===activeEditionDate(c)))decorateGroups(law,stream)
  const nodes=Array.from(law.querySelectorAll('.block'))
  const el=document.getElementById('block-'+start.id)
  if(target&&el)el.classList.add('focused')
- mountReferences(c,law,edDate)
  const bar=$('.crumbs')
+ const path=document.createElement('div')
+ path.className='reader-path'
+ path.append(...bar.childNodes)
+ bar.append(path)
+ mountReferences(c,law,edDate)
  bar.insertAdjacentHTML('beforeend',`<a class="returnlink link" href="${q?dest:url}" ${q?'':'target="_blank"'}>${q?'← Results':'Source PDF @arrow-up-right@'}</a>`)
- const top=()=>document.querySelector('header').offsetHeight+bar.offsetHeight+18
+ const actions=document.createElement('div')
+ actions.className='reader-actions wb-toolbar'
+ actions.append($('.drawer'),$('.refbutton'))
+ actions.insertAdjacentHTML('beforeend','<button class="btn wb-button" id="copy" aria-label="Copy citation" title="Copy citation">@copy@<span aria-live="polite">Copy citation</span></button>')
+ bar.append(actions)
+ const header=document.querySelector('header')
+ const top=()=>header.offsetHeight+bar.offsetHeight+18
  updateNavigation(c,start)
  const spot=!target&&law.querySelector('[data-start="'+start.id+'"]')||el
  function jump(){
+  // Review hides the header. Restore its sticky offset before the first paint.
+  document.documentElement.style.setProperty('--header-height',header.offsetHeight+'px')
   if(start===stream[0])scrollTo(0,0)
   else if(spot)scrollBy(0,spot.getBoundingClientRect().top-top())
   updateNavigation(c,start)
@@ -153,9 +167,21 @@ function read(c,n,q='',scope='',target=null,requestedEdition=null,redirectedFrom
   scrollTo(0,restore.y)
   updateNavigation(c,resolveEditionBlock(c,edDate,restore.block?.split('/').slice(1).join('/'))?.block||blocks.get(restore.block)||start)
   restore=null
- }else jump()
+ }else{
+  jump()
+  // The kit moves account actions after routing. Measure the final header
+  // before scroll tracking derives the active citation from the viewport.
+  queueMicrotask(()=>{if(law.isConnected)jump()})
+ }
+ let readingWidth=law.clientWidth
  syncReader=()=>{
   if(!law.isConnected){syncReader=null;return}
+  // Reflow can move a passage thousands of pixels in a continuous edition.
+  if(law.clientWidth!==readingWidth){
+   readingWidth=law.clientWidth
+   const anchor=law.querySelector('.reading')
+   if(anchor&&scrollY>0)scrollBy(0,anchor.getBoundingClientRect().top-top())
+  }
   let lo=0,hi=nodes.length
   const y=top()+22
   while(lo<hi){
@@ -169,11 +195,24 @@ function read(c,n,q='',scope='',target=null,requestedEdition=null,redirectedFrom
   if(stream[i]&&stream[i]!==activeBlock)updateNavigation(c,stream[i])
  }
  scheduleSync()
+ const copyLabel=$('#copy span')
+ let resetCopy
  $('#copy').onclick=async()=>{
   const b=activeBlock||start,num=b.owner||b.num
   const cited=groupFor.get(b)?.parent||b
-  const citation='Town of Provincetown, '+name+', '+(num?'§ '+num:titleAt(c,b.n))+' ('+displayDate+'). '+new URL(address(cited),location.href).href
-  try{await navigator.clipboard.writeText(citation);$('#copy').textContent='Citation copied'}catch{prompt('Copy citation',citation)}
+  const link=new URL(address(cited),location.href)
+  if(link.searchParams.get('embed')==='woodblock'){
+   link.searchParams.delete('embed')
+   link.searchParams.delete('layout')
+  }
+  const citation='Town of Provincetown, '+name+', '+(num?'§ '+num:titleAt(c,b.n))+' ('+displayDate+'). '+link.href
+  try{
+   await navigator.clipboard.writeText(citation)
+   copyLabel.textContent='Citation copied'
+   copyLabel.classList.add('copied')
+   clearTimeout(resetCopy)
+   resetCopy=setTimeout(()=>{copyLabel.textContent='Copy citation';copyLabel.classList.remove('copied')},1800)
+  }catch{prompt('Copy citation',citation)}
  }
  if(typeof loadPublicHistory==='function'&&typeof isStaticEnvironment==='function'&&!isStaticEnvironment()){
   loadPublicHistory().then(changed=>{
@@ -222,12 +261,16 @@ function mountReferences(c,law,edDate){
  function open(state){
   pane.classList.toggle('revealed',state)
   toggle.setAttribute('aria-expanded',state)
-  if(state){$('.tree').classList.remove('shown');close.focus()}else toggle.focus()
+  if(state){
+   $('.tree').classList.remove('shown')
+   $('.drawer').setAttribute('aria-expanded','false')
+   close.focus()
+  }else toggle.focus()
  }
  toggle.onclick=()=>open(!pane.classList.contains('revealed'))
  close.onclick=()=>open(false)
  workspace.addEventListener('keydown',e=>{if(e.key==='Escape'&&pane.classList.contains('revealed'))open(false)})
- $('.drawer').addEventListener('click',()=>{if(pane.classList.contains('revealed'))open(false)})
+ $('.drawer').addEventListener('click',()=>{if(pane.classList.contains('revealed')){open(false);$('.tree-close').focus()}})
  pane.addEventListener('click',e=>{
   const a=e.target.closest('.incoming-link')
   if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
@@ -259,7 +302,8 @@ function showReferences(b){
  showTimeline(b.c,pane,b)
  const entries=incoming.get(key)||new Map(),count=entries.size
  $('.refheader .tag').textContent=count
- $('.refbutton').textContent='Refs · '+count+' / History'
+ $('.refbutton').textContent='References ('+count+')'
+ $('.refbutton').setAttribute('aria-label','References ('+count+'), history and proofs')
  $('.refsubject').textContent=num?collections[b.c][1]+' · § '+num:'No numbered provision selected'
  const list=$('.reflist')
  list.innerHTML=count?[...entries].map(([source,i])=>sourceLink(source,i,num)).join(''):

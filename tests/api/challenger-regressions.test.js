@@ -272,8 +272,8 @@ async function createAndSignInUser({ pool, baseUrl, email, displayName }) {
   const password = 'StrongChallengerPassword123!';
   const passwordHash = await hashPassword(password);
   const userRes = await pool.query(
-    `INSERT INTO users (email, display_name, password_hash, status)
-     VALUES ($1, $2, $3, 'active')
+    `INSERT INTO users (is_structure_staff, email, display_name, password_hash, status)
+     VALUES (true, $1, $2, $3, 'active')
      RETURNING id, email, display_name`,
     [email, displayName, passwordHash]
   );

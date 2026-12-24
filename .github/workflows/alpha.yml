@@ -27,8 +27,10 @@ jobs:
         github.event.workflow_run.conclusion == 'success' &&
         github.event.workflow_run.head_sha == github.sha))
     outputs:
+      assets: ${{ steps.site.outputs.assets }}
       reader: ${{ steps.site.outputs.reader }}
       redirect: ${{ steps.site.outputs.redirect }}
+      manifest: ${{ steps.site.outputs.manifest }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:
@@ -63,17 +65,16 @@ jobs:
           for suite in check test-reader test-links test-structure test-editorial test-shared; do
             node "src/$suite.cjs"
           done
-      - name: Package only the tested portable reader and the deep-link redirect
+      - name: Package the portable reader and staged Woodblock entry
         id: site
         run: |
-          python src/build.py
+          python src/build.py --pages-dir "$RUNNER_TEMP/site"
           node src/publish.cjs --verify
-          mkdir "$RUNNER_TEMP/site"
           printf '%s-%s-%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > "$RUNNER_TEMP/site/publication.txt"
-          cp Lex.html "$RUNNER_TEMP/site/Lex.html"
-          cp src/pages-index.html "$RUNNER_TEMP/site/index.html"
+          echo "manifest=$(sha256sum src/woodblock.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          (cd "$RUNNER_TEMP/site" && echo "assets=$(sha256sum reader.js figures/*.webp | base64 -w0)") >> "$GITHUB_OUTPUT"
           echo "reader=$(sha256sum Lex.html | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-          echo "redirect=$(sha256sum src/pages-index.html | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "redirect=$(sha256sum "$RUNNER_TEMP/site/index.html" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v5
         with:
           path: ${{ runner.temp }}/site
@@ -147,7 +148,9 @@ jobs:
       pages: write
       id-token: write
     env:
+      ASSET_HASHES: ${{ needs.build.outputs.assets }}
       READER_SHA: ${{ needs.build.outputs.reader }}
+      MANIFEST_SHA: ${{ needs.build.outputs.manifest }}
       REDIRECT_SHA: ${{ needs.build.outputs.redirect }}
     steps:
       - uses: actions/checkout@v4

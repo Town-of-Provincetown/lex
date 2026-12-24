@@ -108,44 +108,28 @@ label{display:block;font-weight:550}input[type=number]{margin-top:6px}.shells{di
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 CATALOG_CSS
 </style>
-<header><div class="wrap row"><a href="#library" class="row"><span class="logo">PT</span><span><b class="brand">Lex</b><small>Town of Provincetown</small></span></a>
-<nav aria-label="Interface concepts"><a href="#library"><!-- @license lucide-static v0.468.0 - ISC --> @book-open@ Library</a><a href="#structure">@list-tree@ Structure</a><a href="#review"><!-- @license lucide-static v0.468.0 - ISC --> @git-compare@ Review</a><a href="#lab"><!-- @license lucide-static v0.468.0 - ISC --> @flask-conical@ Rule lab</a></nav><form id="find" class="row">@search@<input type="search" placeholder="Search text or section number" aria-label="Search all four collections"><button class="btn primary">Search</button></form><div id="account-slot" class="row acct-slot"></div></div></header>
+<body>
+<template id="library-banner">
+LIBRARY_PRINTS
+<section class="library-heading wb-heading">
+  <div><h1>Municipal code library</h1><p>Provincetown, Massachusetts</p></div>
+  <span class="wb-status" data-kind="warn">Unreviewed archive</span>
+</section>
+</template>
+<header><div class="wrap row"><a data-standalone href="#home" class="row"><span class="logo">PT</span><span><b class="brand">Lex</b><small>Town of Provincetown</small></span></a>
+<nav data-standalone aria-label="Lex"><a href="#home">Home</a><a href="#catalog"><!-- @license lucide-static v0.468.0 - ISC --> @book-open@ Library</a><a hidden href="#structure">@list-tree@ Structure</a><a href="#review"><!-- @license lucide-static v0.468.0 - ISC --> @git-compare@ Review</a><a href="#lab"><!-- @license lucide-static v0.468.0 - ISC --> @flask-conical@ Rule Lab</a></nav><form id="find" class="row">@search@<input type="search" placeholder="Search text or section number" aria-label="Search all four collections"><button class="btn primary wb-button" data-kind="primary">Search</button></form><div id="account-slot" class="row acct-slot"></div></div></header>
+<div id="search-status" role="status" aria-atomic="true"></div>
 <main id="view"></main>
-<footer class="row"><span>Lex · Provincetown, MA &nbsp; / &nbsp; Archived editions · Unreviewed extraction</span><a class="row link" href="#catalog">Code catalog <!-- @license lucide-static v0.468.0 - ISC --> @arrow-right@</a></footer>
+<footer class="row"><span id="library-actions"></span><span>Lex · Provincetown, MA &nbsp; / &nbsp; Archived editions · Unreviewed extraction</span><a class="row link" href="#catalog">Code catalog <!-- @license lucide-static v0.468.0 - ISC --> @arrow-right@</a></footer>
 <script>
 const pdf='https://raw.githubusercontent.com/Town-of-Provincetown/tools/bfc1b53fb6b0c03f7140e9712c6903fa5fd53536/lex-lean/regulations_source/',parking=pdf+'parking-and-traffic-2026-11-09.pdf#page=21',view=document.querySelector('main')
 const docs=[['<!-- @license lucide-static v0.468.0 - ISC --> @car@','Parking and Traffic','Nov 9, 2026',58,'#section3'],['<!-- @license lucide-static v0.468.0 - ISC --> @landmark@','General By-Laws','Oct 5, 2026',102,pdf+'general-by-laws-2026-10-05.pdf'],['<!-- @license lucide-static v0.468.0 - ISC --> @map@','Zoning By-Laws','Jun 30, 2026',138,pdf+'zoning-by-law-2026-06-30.pdf'],['<!-- @license lucide-static v0.468.0 - ISC --> @anchor@','Pier, Mooring and Harbor','May 9, 2022',55,pdf+'pier-mooring-and-harbor-2022-05-09.pdf']]
 let query=""
 CATALOG_JS
 const source=`<a class="row link" target="_blank" href="${parking}"><!-- @license lucide-static v0.468.0 - ISC --> @file-text@ Source PDF <!-- @license lucide-static v0.468.0 - ISC --> @arrow-up-right@</a>`
-function review(){
- const idleParagraph=tidy(pages.p[20].split('\n\n').find(x=>x.includes('Upon completion of an electric vehicle'))||'')
-view.innerHTML=`<a class="row back" href="#code/2026-11-09/p/4-10-3"><!-- @license lucide-static v0.468.0 - ISC --> @arrow-left@ Parking and Traffic · § 4-10-3</a>
-<div class="row between"><h1>Review an amendment</h1><span class="tag amber">Hypothetical draft</span></div><p class="muted title">Service fees and idle charges · Paragraph 2</p>
-<div class="two">${[0,1].map(i=>`<section class="panel pad"><div class="row between"><h2>${i?'Proposed wording':'Source wording'}</h2><span class="muted">${i?'Example only':'Nov 9, 2026'}</span></div><p class="quote">${idleParagraph.replace('fifteen (15)',i?'<ins>thirty (30)</ins>':'<del>fifteen (15)</del>')}</p></section>`).join('')}</div>
-<section class="panel pad" style="margin-top:20px"><div class="row between"><h2>When would the idle fee apply?</h2>${source}</div><p class="muted title">Assume the vehicle stays in its space after charging ends. Only the grace period changes.</p>
-<div class="two"><label>Minutes since charging ended<input id="minutes" type="range" min="0" max="60" value="20" style="width:100%;accent-color:var(--b)"><output id="elapsed"></output></label><div id="impact" aria-live="polite" class="stack"></div></div></section>`
-let m=document.querySelector('#minutes');m.oninput=()=>{document.querySelector('#elapsed').textContent=m.value+' min';document.querySelector('#impact').innerHTML=[15,30].map(t=>`<div class="row between"><b>${t===15?'Source':'Draft'} · ${t} min</b><span class="tag ${+m.value>t?'amber':'green'}">${+m.value>t?'Past grace period':'Within grace period'}</span></div>`).join('')};m.oninput()}
-function lab(){
-view.innerHTML=`<div class="eyebrow">Rule lab · Recreational shellfishing</div><h1 class="title">Quahog size limits</h1><p class="muted">Test two readings of Provincetown rule 3 alongside 322 CMR 6.20. This example considers size only.</p>
-<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr))">
-<section class="panel pad stack"><h2>What’s in the catch?</h2><div class="cases">${['19 in one','20 in one','Split 10 + 10'].map((t,i)=>`<button class="btn" data-case="${i}">${t}</button>`).join('')}</div>
-<div class="two" style="margin:0"><label>Quahogs<input class="bm-input" type="number" min="1" max="100" value="20"></label><label>Under one inch<input class="bm-input" type="number" min="0" max="100" value="1"></label></div>
-<div id="catch" class="stack"></div><small>Gold shells are undersized. Each container is evaluated separately.</small></section>
-<section class="panel pad" id="result" aria-live="polite"></section></div>
-<div class="row between" style="margin-top:20px"><span class="muted">Interactive calculation based on the Lean pilot. Legal interpretation remains open.</span><a class="row link" href="#code/2026-10-05/g/4-1-1">Browse General By-Laws <!-- @license lucide-static v0.468.0 - ISC --> @arrow-right@</a></div>`
-let [a,b]=view.querySelectorAll('input'),buttons=[...view.querySelectorAll('button')],res=document.querySelector('#result'),box=document.querySelector('#catch')
-function test(split=false){
-let n=a.valueAsNumber,s=b.valueAsNumber
-buttons.forEach((el,i)=>el.setAttribute('aria-pressed',split?i===2:s===1&&n===19+i&&i<2))
-if(!Number.isInteger(n)||!Number.isInteger(s)||n<1||n>100||s<0||s>n){box.textContent='';res.textContent='Enter 1–100 quahogs and an undersized count from zero to the total, in whole numbers.';return}
-let groups=split?[[10,1],[10,0]]:[[n,s]],ok=groups.every(([x,y])=>20*y<=x)
-box.innerHTML=groups.map(([x,y],i)=>`<div class="muted">Container ${i+1} · ${y} of ${x} undersized</div><div class="shells" aria-hidden="true">${Array.from({length:x},(_,j)=>`<span class="${j<y?'small':''}"><!-- @license lucide-static v0.468.0 - ISC --> @shell@</span>`).join('')}</div>`).join('')
-res.innerHTML=`<h2>${ok&&s?'The readings differ':'The readings agree'}</h2>${['Strict local reading','State tolerance reading'].map((t,i)=>{let pass=i?ok:s===0;return `<hr><div class="row between"><h3>${t}</h3><span class="tag ${pass?'green':'amber'}">${pass?'Pass':'Fail'}</span></div><p class="muted title">${i?'At most 5% undersized in each container.':'Every quahog must measure at least one inch.'}</p>`}).join('')}<div class="note">${split?'One small quahog in the first container is 10%. Pooling both containers would hide that failure.':s===1&&n===20?'One in twenty is exactly 5%. This is the smallest catch where the two readings can disagree.':s+' of '+n+' undersized. '+(ok?'This meets the state size test.':'This exceeds the state tolerance.')}</div>`}
-buttons.forEach((el,i)=>el.onclick=()=>{a.value=i?20:19;b.value=1;test(i===2)});a.oninput=b.oninput=()=>test();test()}
 function render(){
  let h=location.hash.slice(1)
- let tab='library'
+ let tab=!h||h==='home'?'home':'catalog'
  if(h.startsWith('structure/')||h==='structure')tab='structure'
  else if(h==='post-review'||h.startsWith('post-review/'))tab='post-review'
  else if(h==='publish'||h.startsWith('publish/'))tab='publish'
@@ -155,10 +139,11 @@ function render(){
  scrollTo(0,0)
  if(tab!=='post-review'&&typeof disconnectCollab==='function')disconnectCollab()
  if(tab!=='publish'&&typeof stopPublishPolling==='function')stopPublishPolling()
- if(tab==='library')library(h)
+ if(tab==='home')lexHome()
+ else if(tab==='catalog')library(h)
  else if(tab==='review')review()
  else if(tab==='lab')lab()
- else if(tab==='structure')structure()
+ else if(tab==='structure')openStructure()
  else if(tab==='post-review')postReviewView(h)
  else if(tab==='publish'&&typeof publishView==='function')publishView(h)
  else if(tab==='account')accountView()

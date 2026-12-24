@@ -6,7 +6,7 @@ for(let width of [1360,390]){
 let p=await b.newPage({viewport:{width,height:900}})
 p.setDefaultTimeout(12000)
 p.on('pageerror',e=>console.log(e.message))
-await p.route('http://lex.local/**',route=>route.fulfill({path:__dirname+'/../'+(route.request().url().slice(17)|| (width===390?'Lex.html':'index.html'))}))
+await p.route('http://lex.local/**',r=>r.request().resourceType()==='document'?r.fulfill(require('./editor-fixture.cjs')(__dirname+'/../'+(width===390?'Lex.html':'index.html'))):r.abort())
 await p.goto('http://lex.local/')
 const assert=require('node:assert/strict')
 const original=await p.evaluate(()=>JSON.stringify([pages,rows.map(({b})=>[b.id,b.text])]))

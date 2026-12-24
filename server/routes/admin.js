@@ -52,12 +52,13 @@ function createRouter(deps = {}) {
   router.patch('/users/:id', requireCsrf, async (req, res, next) => {
     try {
       const { pool } = getDeps(req);
-      const { status, isPlatformAdmin } = req.body || {};
+      const { status, isPlatformAdmin, isStructureStaff } = req.body || {};
       const user = await authService.adminUpdateUser(pool, {
         actorUser: req.user,
         targetUserId: req.params.id,
         status,
         isPlatformAdmin,
+        isStructureStaff,
       });
       res.status(200).json({ user });
     } catch (err) {

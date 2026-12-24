@@ -444,6 +444,22 @@ test('admin user management, account setup, password recovery, session revocatio
     });
     assert.equal(forbiddenAdmin.status, 403);
 
+    const staffUpdate = (cookie, csrf, isStructureStaff) =>
+      fetch(`${srv.baseUrl}/api/admin/users/${setupBody.user.id}`, {
+        method: 'PATCH',
+        headers: { cookie, 'content-type': 'application/json', 'x-csrf-token': csrf },
+        body: JSON.stringify({isStructureStaff}),
+      });
+    const editor = () => fetch(srv.baseUrl+'/api/structure.js', {headers:{cookie:clerkJar.header()}});
+    assert.equal((await editor()).status,403);
+    assert.equal((await staffUpdate(clerkJar.header(),setupBody.csrfToken,true)).status,403);
+    assert.equal((await staffUpdate(adminJar.header(),adminCsrf,'true')).status,400);
+    for (const grant of [true,false]) {
+      const change = await staffUpdate(adminJar.header(),adminCsrf,grant);
+      assert.equal((await change.json()).user.isStructureStaff,grant);
+      assert.equal((await editor()).status,grant?200:403);
+    }
+
     // Reusing setup token fails
     const reuseSetup = await fetch(`${srv.baseUrl}/api/auth/setup`, {
       method: 'POST',
