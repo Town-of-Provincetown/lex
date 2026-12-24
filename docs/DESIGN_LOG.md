@@ -8,6 +8,10 @@ Lex is an unreviewed web prototype for Provincetown. The [build guide](../protot
 
 Home introduces the public tools before readers choose a collection. Open the Library, Review or Rule Lab from Home, return through Woodblock’s menu and confirm a citation still opens the requested passage. The [shellfish pilot](../research/provincetown/SHELLFISH.md) illustrates computational law with one undersized quahog among 19 or 20. Lean 4 checked a property of the model. Readers still need to check the official sources and interpret the text. Should Home eventually link to a public, reproducible version of the proof?
 
+## December 24, 2026 · Show Home before loading the reader
+
+[Decision 0012](decisions/0012-staged-home.md) lets people read Home before the archive and search index are ready. Hold the data request, open the Library, then release it and search for parking. Verify that a failed request offers the same destination in the portable reader. Would longer editions benefit from moving index construction to a worker?
+
 ## December 24, 2026 · Search results and collection filters
 
 The collection list now shows counts for the current query. Refining the text keeps the active filter, and returning from a match restores focus to the selected passage. Try parking in Parking and Traffic, open a result and return, then search for wetlands in the same collection. Check the option to broaden the search and the separate empty state for no matches across the library. Should a future search include archived editions as an explicit option?

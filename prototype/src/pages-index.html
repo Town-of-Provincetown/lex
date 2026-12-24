@@ -1,5 +1,14 @@
-<!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Lex · Provincetown code library</title>
-<script>location.replace('Lex.html'+location.search+location.hash)</script>
-<a href="Lex.html">Open the Lex prototype</a></html>
+<script>
+if(parent===window || new URLSearchParams(location.search).get('embed')!=='woodblock'){
+ location.replace('Lex.html'+location.search+location.hash)
+}else{
+ // Keep copied links and the document base identical to the portable reader.
+ history.replaceState(history.state,'','Lex.html'+location.search+location.hash)
+ document.documentElement.dataset.reader='reader.js?v=READER_VERSION'
+}
+</script>
+<link rel="preload" href="/design-system/kit/v1/kit.css" as="style">
+<link rel="preload" href="/design-system/kit/v1/tool.js" as="script">
+<style>
+html[data-reader] header,html[data-reader][data-pending] main,html[data-reader][data-pending] footer{display:none}
+</style>

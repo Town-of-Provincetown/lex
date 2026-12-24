@@ -1,5 +1,7 @@
 # 0010 · Use the WoodBlock v1 kit for the public reader
 
+[Decision 0012](0012-staged-home.md) supersedes the embedded redirect and initial reader load.
+
 A resident should be able to browse the code without leaving the Town tools menu. Copying Lex into the shell would create two builds of the same reader and two publication paths for the archive.
 
 Use the existing Pages redirect and portable reader in WoodBlock's same-origin frame. Load the shared kit and design settings only when embedded. WoodBlock supplies the header, margins and section navigation. Lex supplies the collection catalog, passage search, editor and source links. Standalone readers keep their own controls and work without the kit.
