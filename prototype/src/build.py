@@ -19,6 +19,7 @@ def build_reader(baseline=False, out_dir=None, jurisdiction_dir=None):
 
     js_modules = [
         'woodblock.js',
+        'home.js',
         'review.js',
         'lab.js',
         'provisions.js',
@@ -43,6 +44,7 @@ def build_reader(baseline=False, out_dir=None, jurisdiction_dir=None):
     s = s.replace('CATALOG_JS', load('catalog.js').replace('SKYLINE', load('harbor.svg')))
     s = s.replace('CATALOG_CSS', load('catalog.css') + '\n' + load('structure.css') + '\n' + load('post-review.css') + '\n' + load('woodblock.css'))
     s = s.replace('READER_JS', '\n'.join(load(f) for f in js_modules))
+    s = s.replace('LEX_HARBOR', load('harbor.svg'))
     digests = [line.split()[0] for line in load('SHA256SUMS').splitlines()]
     pin = json.loads(load('catalog-pin.json'))
     assert pin['release_version'] == 'v1.0.0' and pin['canonical_edition'] == '2026-12-14.1'

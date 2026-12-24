@@ -300,3 +300,41 @@ html[data-embed] body:has(.withrefs) header {box-shadow:0 -50px 0 white}
  .search-list .result-count {margin-bottom:12px}
  .search-list .hit h3 {font-size:17px}
 }
+
+/* Lex Home */
+.lex-home {--gap:clamp(18px,2.2vw,32px);display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap)}
+html[data-embed] #view:has(.lex-home) {padding-top:0}
+html[data-embed] body:has(.lex-home) header:has(#account-slot a[href="#export-drafts"]) {display:none}
+.lex-intro {position:relative;isolation:isolate;overflow:hidden;padding:clamp(24px,3vw,48px);border-radius:var(--wb-round,8px);background:var(--t)}
+.lex-intro>div {width:57%}
+.lex-intro h1 {font-size:clamp(28px,3.2vw,46px);line-height:1.1;letter-spacing:-.045em}
+.lex-intro p {font-size:clamp(16px,1.3vw,19px);max-width:56ch;line-height:1.55;margin:14px 0 22px}
+.lex-intro .sky {z-index:-1;width:46%;bottom:-4%}
+.lex-intro .btn {display:inline-flex;min-height:44px}
+.home-links {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(var(--gap) * .7)}
+.home-links .panel,.home-example {padding:clamp(18px,1.85vw,28px);border-radius:var(--wb-round,8px)}
+.home-links h2 {display:flex;gap:10px;align-items:center;font-size:18px;color:var(--b)}
+.home-links h2 svg:last-child {margin-left:auto}
+.home-links a:hover {border-color:var(--b);background:var(--wb-soft,#f5f7fb)}
+.home-links p,.home-model p {margin-top:10px;line-height:1.6;font-weight:400;font-size:15px}
+.home-links p {color:var(--m)}
+.home-model {display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--gap) * 1.4);border-top:1px solid var(--l);padding-top:var(--gap)}
+.home-model h2 {font-size:clamp(22px,2vw,28px);letter-spacing:-.035em}
+.home-model h3 {font-size:18px;line-height:1.3}
+.home-model p+h3 {margin-top:22px}
+.home-model a svg {vertical-align:middle}
+.home-example {background:var(--wb-soft,var(--surface-subtle,#f5f7fb))}
+.home-example table {width:100%;margin-block:12px;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.home-example :is(td,th) {padding:8px 5px;text-align:right;border-bottom:1px solid var(--l)}
+.home-example th:first-child {text-align:left}
+.home-example strong {color:var(--wb-ok,#17633f)}
+.home-example a {margin-top:14px;width:fit-content}
+.home-note {font-size:13px}
+@media(max-width:800px){
+ .home-links,.home-model {grid-template-columns:minmax(0,1fr)}
+ .lex-intro>div {width:100%}
+ .lex-intro {padding:22px 20px clamp(130px,32vw,195px)}
+ .lex-intro .sky {width:min(100%,500px);bottom:-4%}
+ .home-example table {font-size:13px}
+ .home-links p,.home-model p {margin-top:8px}
+}

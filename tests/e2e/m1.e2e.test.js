@@ -98,6 +98,10 @@ suite('Milestone 1 Multi-User Playwright E2E Suite', { timeout: 240000 }, () => 
 
       try {
         await page.goto(`${srv.baseUrl}/`);
+        await page.waitForSelector('.lex-home');
+        assert.match(await page.locator('.home-model').innerText(), /Lean 4/);
+        assert.equal(await page.evaluate(() => document.body.scrollWidth), width);
+        await page.goto(`${srv.baseUrl}/#library`);
         await page.waitForSelector('#block-4-1-1');
         await page.waitForSelector('#header-signin');
 

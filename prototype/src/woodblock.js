@@ -36,10 +36,10 @@
     new MutationObserver(placeActions).observe(account, {childList:true})
     new MutationObserver(placeActions).observe(document.querySelector('#view'), {childList:true})
     placeActions()
-    const sections = new Set(['home', 'structure', 'review', 'lab'])
+    const sections = new Set(['home', 'catalog', 'structure', 'review', 'lab'])
     const route = () => {
       const id = location.hash.slice(1).split('/')[0]
-      return sections.has(id) ? id : 'home'
+      return !id ? 'home' : sections.has(id) ? id : 'catalog'
     }
     let current = route()
     // Keep searches, citation IDs and private workspace routes inside Lex.
@@ -58,7 +58,7 @@
       follow(url) {
         if (url.origin !== location.origin || url.pathname !== location.pathname) return null
         const hash = url.hash.slice(1)
-        if (hash === 'catalog' && current !== 'home') return 'home'
+        if (hash === 'catalog' && current === 'catalog') return null
         return sections.has(hash) ? hash : null
       }
     })

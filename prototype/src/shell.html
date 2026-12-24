@@ -116,8 +116,8 @@ LIBRARY_PRINTS
   <span class="wb-status" data-kind="warn">Unreviewed archive</span>
 </section>
 </template>
-<header><div class="wrap row"><a data-standalone href="#library" class="row"><span class="logo">PT</span><span><b class="brand">Lex</b><small>Town of Provincetown</small></span></a>
-<nav data-standalone aria-label="Interface concepts"><a href="#library"><!-- @license lucide-static v0.468.0 - ISC --> @book-open@ Library</a><a hidden href="#structure">@list-tree@ Structure</a><a href="#review"><!-- @license lucide-static v0.468.0 - ISC --> @git-compare@ Review</a><a href="#lab"><!-- @license lucide-static v0.468.0 - ISC --> @flask-conical@ Rule Lab</a></nav><form id="find" class="row">@search@<input type="search" placeholder="Search text or section number" aria-label="Search all four collections"><button class="btn primary wb-button" data-kind="primary">Search</button></form><div id="account-slot" class="row acct-slot"></div></div></header>
+<header><div class="wrap row"><a data-standalone href="#home" class="row"><span class="logo">PT</span><span><b class="brand">Lex</b><small>Town of Provincetown</small></span></a>
+<nav data-standalone aria-label="Lex"><a href="#home">Home</a><a href="#catalog"><!-- @license lucide-static v0.468.0 - ISC --> @book-open@ Library</a><a hidden href="#structure">@list-tree@ Structure</a><a href="#review"><!-- @license lucide-static v0.468.0 - ISC --> @git-compare@ Review</a><a href="#lab"><!-- @license lucide-static v0.468.0 - ISC --> @flask-conical@ Rule Lab</a></nav><form id="find" class="row">@search@<input type="search" placeholder="Search text or section number" aria-label="Search all four collections"><button class="btn primary wb-button" data-kind="primary">Search</button></form><div id="account-slot" class="row acct-slot"></div></div></header>
 <div id="search-status" role="status" aria-atomic="true"></div>
 <main id="view"></main>
 <footer class="row"><span id="library-actions"></span><span>Lex · Provincetown, MA &nbsp; / &nbsp; Archived editions · Unreviewed extraction</span><a class="row link" href="#catalog">Code catalog <!-- @license lucide-static v0.468.0 - ISC --> @arrow-right@</a></footer>
@@ -129,7 +129,7 @@ CATALOG_JS
 const source=`<a class="row link" target="_blank" href="${parking}"><!-- @license lucide-static v0.468.0 - ISC --> @file-text@ Source PDF <!-- @license lucide-static v0.468.0 - ISC --> @arrow-up-right@</a>`
 function render(){
  let h=location.hash.slice(1)
- let tab='library'
+ let tab=!h||h==='home'?'home':'catalog'
  if(h.startsWith('structure/')||h==='structure')tab='structure'
  else if(h==='post-review'||h.startsWith('post-review/'))tab='post-review'
  else if(h==='publish'||h.startsWith('publish/'))tab='publish'
@@ -139,7 +139,8 @@ function render(){
  scrollTo(0,0)
  if(tab!=='post-review'&&typeof disconnectCollab==='function')disconnectCollab()
  if(tab!=='publish'&&typeof stopPublishPolling==='function')stopPublishPolling()
- if(tab==='library')library(h)
+ if(tab==='home')lexHome()
+ else if(tab==='catalog')library(h)
  else if(tab==='review')review()
  else if(tab==='lab')lab()
  else if(tab==='structure')openStructure()

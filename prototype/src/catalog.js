@@ -144,7 +144,7 @@ function library(hash){
   if(b&&date===edition[k])return read(k,b.n,'','',b,date,null)
   view.innerHTML='<p>That block is unavailable in this edition. <a class="link" href="#catalog">Browse the index</a></p>';return
  }
- if(hash==='catalog'||hash==='home'){input.value='';return home()}
+ if(hash==='catalog'){input.value='';return home()}
  let [c,num,term='',scope='']=hash.split('/')
  if(c==='search'){scope=term;term=num||''}
  if(!codes.includes(scope))scope=''
