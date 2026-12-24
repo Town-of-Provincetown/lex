@@ -209,9 +209,9 @@ function read(c,n,q='',scope='',target=null,requestedEdition=null,redirectedFrom
   try{
    await navigator.clipboard.writeText(citation)
    copyLabel.textContent='Citation copied'
-   copyLabel.classList.add('copied')
+   copyLabel.classList.add('copied','wb-feedback')
    clearTimeout(resetCopy)
-   resetCopy=setTimeout(()=>{copyLabel.textContent='Copy citation';copyLabel.classList.remove('copied')},1800)
+   resetCopy=setTimeout(()=>{copyLabel.textContent='Copy citation';copyLabel.classList.remove('copied','wb-feedback')},1800)
   }catch{prompt('Copy citation',citation)}
  }
  if(typeof loadPublicHistory==='function'&&typeof isStaticEnvironment==='function'&&!isStaticEnvironment()){

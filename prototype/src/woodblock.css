@@ -235,7 +235,7 @@ html[data-embed] dialog .excerpt .block {line-height:1.72}
 .withrefs .sectionlinks a {padding:9px 12px 9px 22px;color:var(--m);line-height:1.55;overflow-wrap:anywhere}
 .withrefs .sectionlinks .current {box-shadow:inset 3px 0 var(--b);color:var(--b)}
 .withrefs .paneltabs {gap:0;padding:0 6px;justify-content:space-around}
-.withrefs .paneltabs button {font-size:13px;min-height:44px;padding:8px 5px;border-radius:0}
+.withrefs .paneltabs button {font-size:13px;min-height:44px;padding:8px 5px;border-radius:var(--wb-inner,0)}
 .withrefs #incoming .refsubject {line-height:1.55}
 .withrefs .refnote {line-height:1.55}
 html[data-embed] .withrefs #incoming:not(.revealed) {top:calc(var(--header-height) + 12px);max-height:calc(100dvh - var(--header-height) - 24px)}
@@ -256,7 +256,8 @@ html[data-embed] body:has(.withrefs) header {box-shadow:0 -50px 0 white}
 @media(max-width:520px){
  .reader-actions #copy {min-width:40px;flex:0 0 auto}
  .reader-actions #copy span:not(.copied) {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
- .reader-actions #copy span.copied {position:absolute;right:0;top:100%;white-space:nowrap;background:var(--ink);color:white;padding:6px 10px;border-radius:6px}
+ .reader-actions #copy span.copied {position:absolute;right:0;top:100%;white-space:nowrap;}
+ html:not([data-embed]) .reader-actions #copy span.copied {background:var(--ink);color:white;padding:6px 10px;border-radius:6px}
  .reader-actions .refbutton,.workspace .reader-actions .drawer {font-size:12px;padding:7px;gap:4px}
 }
 
@@ -271,7 +272,7 @@ html[data-embed] body:has(.withrefs) header {box-shadow:0 -50px 0 white}
  padding:13px 14px;border-top:1px solid var(--l);font-size:14px;line-height:1.4;font-weight:500}
 .search-workspace .filters b {font-size:12px;color:var(--m);font-weight:600;font-variant-numeric:tabular-nums}
 .search-workspace .filters svg,.search-workspace .hit small svg {color:var(--b);width:16px;height:16px}
-.search-workspace .filters a:hover,.search-workspace .hit:hover {background:var(--wb-soft,var(--surface-subtle))}
+html:not([data-embed]) .search-workspace :is(.filters a,.hit):hover {background:var(--wb-soft,var(--surface-subtle))}
 .search-workspace .filters a[aria-current] {color:var(--b);background:var(--t);box-shadow:inset 3px 0 var(--b);font-weight:650}
 .search-workspace .filters a[aria-current] b {color:inherit}
 .search-workspace :is(.filters a,.hit):focus-visible {outline:2px solid var(--b);outline-offset:-3px}
@@ -284,7 +285,7 @@ html[data-embed] body:has(.withrefs) header {box-shadow:0 -50px 0 white}
 .search-list .hit h3 {font-size:18px;letter-spacing:-.015em;line-height:1.35;margin:8px 0}
 .search-list .hit p {font-size:15px;line-height:1.65}
 .search-list .open-hit {position:absolute;top:var(--space);right:var(--space);color:var(--b)}
-.search-list mark {background:var(--wb-warn-soft,#fff0cd);color:var(--wb-warn,#794300);font-weight:600;border-radius:3px}
+html:not([data-embed]) .search-list mark {background:var(--wb-warn-soft,#fff0cd);color:var(--wb-warn,#794300);font-weight:600;border-radius:3px}
 .search-empty {padding:var(--space);overflow-wrap:anywhere}
 .search-empty p {margin:8px 0 18px;color:var(--m)}
 .search-empty .btn {display:inline-flex}

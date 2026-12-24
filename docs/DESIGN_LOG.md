@@ -4,6 +4,10 @@
 
 Lex is an unreviewed web prototype for Provincetown. The [build guide](../prototype/README.md) reproduces it without chat attachments. Use [product vision](PRODUCT_VISION.md) for user goals, [architecture](ARCHITECTURE.md) for the proposed system and [roadmap](../ROADMAP.md) for milestones. The [source register](../research/provincetown/SOURCES.md) and [shellfish pilot](../research/provincetown/SHELLFISH.md) document evidence and assumptions.
 
+## December 24, 2026 · Inherit reader controls
+
+Library tabs, copy feedback and search highlights now use shared control roles in WoodBlock. The portable reader keeps local fallbacks so an archived download still works offline. Run the reader tests and change the corner setting in Templates with the catalog open on desktop and phone. Check search, copy a citation and return to the library. Should later archive exports freeze the published theme for each edition?
+
 ## December 24, 2026 · Lex Home
 
 Home now names bylaws and regulations explicitly. The footer omits the duplicate Code catalog link on Home. At desktop and phone widths, check that Open the Library still reaches all four collections and the archived edition notice remains visible.

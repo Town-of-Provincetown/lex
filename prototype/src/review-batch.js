@@ -272,7 +272,7 @@ function bindRestores(container,c){
 }
 function panelTabs(c,pane){
  const tabs=document.createElement('div')
- tabs.className='paneltabs'
+ tabs.className='paneltabs wb-choices'
  tabs.innerHTML=['References','History','Proofs'].map((name,i)=>`<button type="button" class="link" aria-pressed="${!i}">${name}</button>`).join('')
  pane.prepend(tabs)
  pane.insertAdjacentHTML('beforeend','<div class="timeline" hidden></div>')
