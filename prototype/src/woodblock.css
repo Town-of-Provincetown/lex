@@ -198,3 +198,68 @@ html[data-embed] #view:has(.amendment-example,.rule-lab) {padding-top:0}
  .rule-lab .cases button {padding:8px 5px;font-size:13px}
  .lab-fields {font-size:13px}
 }
+
+/* Continuous code reader */
+.withrefs .workspacebody .crumbs {
+ display:flex;align-items:center;gap:8px 12px;padding:10px 0;
+ border-block-end:1px solid var(--l);background:var(--wb-surface,white)
+}
+.reader-path,.reader-actions {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.reader-path {flex:1 1 220px;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.reader-path .sectioncrumb {color:var(--ink);font-variant-numeric:tabular-nums}
+.reader-actions {margin-left:auto}
+.reader-actions #copy,.reader-actions .refbutton,.workspace .reader-actions .drawer {
+ position:static;margin:0;padding:7px 10px;font-size:13px;min-height:38px;
+ border:1px solid var(--l);border-radius:var(--wb-round,8px);background:white;color:var(--b)
+}
+.reader-actions :is(button:hover,button[aria-expanded=true]) {background:var(--t)!important;border-color:var(--b)!important}
+.reader-actions #copy {min-width:152px;position:relative}
+.reader-actions #copy span {color:inherit}
+.tree-close {display:none}
+html[data-embed] dialog:has(.excerpt) {border-radius:var(--wb-round);border:1px solid var(--wb-line)}
+html[data-embed] dialog:has(.excerpt) :is(.dialogtop,.dialogend) {background:var(--wb-soft);gap:12px;flex-wrap:wrap}
+html[data-embed] dialog .excerpt {padding:clamp(16px,2vw,28px)}
+html[data-embed] dialog .excerpt .block {line-height:1.72}
+.withrefs .crumbs .returnlink {font-size:13px;font-weight:550}
+.withrefs .sheet {border:0;box-shadow:none}
+.withrefs .sheet article {padding:16px 10px}
+.withrefs .streammeta {padding-bottom:12px;line-height:1.6}
+.withrefs #law {max-width:var(--wb-measure,78ch);margin-inline:auto}
+.withrefs #law .block {font-size:clamp(16px,1.25vw,18px);line-height:1.72;padding:9px 36px 9px 12px;border-radius:var(--wb-round,8px)}
+.withrefs #law .block.note {font-size:14px;color:var(--m);background:var(--wb-soft,#f5f7fb)}
+.withrefs #law .subhead,.withrefs #law .chapter {font-size:18px;line-height:1.45;margin-top:16px;color:var(--ink);letter-spacing:-.015em}
+.withrefs #law .duplicate+.chapter {font-size:clamp(19px,1.5vw,24px);margin-top:0;padding-top:12px}
+.withrefs #law .streamtitle:not(.duplicate) {font-size:clamp(22px,2vw,28px);line-height:1.25}
+.withrefs #law .block strong {color:var(--b)}
+.withrefs #law .permalink {top:6px;color:var(--m);border-radius:var(--wb-round,8px);padding:8px}
+.withrefs #law .permalink:is(:hover,:focus-visible) {color:var(--b);background:var(--t)}
+.withrefs .tree,.withrefs #incoming {border-color:var(--l);border-radius:var(--wb-round,8px)}
+.withrefs .tree :is(.branchbtn,.topic,.sectionlinks a):hover,.withrefs .incoming-link:hover {background:var(--t);color:var(--b)}
+.withrefs .branchbody .topic {padding:10px 14px;font-size:14px}
+.withrefs .sectionlinks a {padding:9px 12px 9px 22px;color:var(--m);line-height:1.55;overflow-wrap:anywhere}
+.withrefs .sectionlinks .current {box-shadow:inset 3px 0 var(--b);color:var(--b)}
+.withrefs .paneltabs {gap:0;padding:0 6px;justify-content:space-around}
+.withrefs .paneltabs button {font-size:13px;min-height:44px;padding:8px 5px;border-radius:0}
+.withrefs #incoming .refsubject {line-height:1.55}
+.withrefs .refnote {line-height:1.55}
+html[data-embed] .withrefs #incoming:not(.revealed) {top:calc(var(--header-height) + 12px);max-height:calc(100dvh - var(--header-height) - 24px)}
+html[data-embed] body:has(.withrefs) header {box-shadow:0 -50px 0 white}
+@media(max-width:900px){
+ .withrefs .workspacebody .crumbs {gap:6px;padding:7px 0}
+ .tree-close {display:flex}
+ .reader-path {font-size:12px;gap:2px 5px;flex-basis:65%}
+ .reader-actions {width:100%;margin:0;gap:5px}
+ .reader-actions button {flex:1 0 auto}
+ .withrefs .crumbs .returnlink {margin-left:auto;font-size:12px}
+ .withrefs .sheet article {padding-inline:9px}
+ .withrefs .sectionlinks a {padding-block:12px}
+ .withrefs .workspacebody #law .block {padding-left:9px;padding-right:32px}
+ .withrefs .workspacebody #law .permalink {padding:7px}
+ .workspace.withrefs .tree.shown {top:calc(var(--header-height) + 8px);height:calc(100dvh - var(--header-height) - 16px)}
+}
+@media(max-width:520px){
+ .reader-actions #copy {min-width:40px;flex:0 0 auto}
+ .reader-actions #copy span:not(.copied) {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .reader-actions #copy span.copied {position:absolute;right:0;top:100%;white-space:nowrap;background:var(--ink);color:white;padding:6px 10px;border-radius:6px}
+ .reader-actions .refbutton,.workspace .reader-actions .drawer {font-size:12px;padding:7px;gap:4px}
+}

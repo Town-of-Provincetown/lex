@@ -229,9 +229,9 @@ function sectionBlocks(b){
 const modal=document.createElement('dialog')
 modal.setAttribute('aria-label','Referenced section')
 document.body.append(modal)
-let trail=[],restore=null,activeBlock=null,activePage='',openCodes=new Set(['g']),lastHash=''
+let trail=[],restore=null,activeBlock=null,activePage='',openCodes=new Set(),lastHash=''
 function previewBlock(b){
- modal.innerHTML=`<div class="dialogtop row between"><div><small>${collections[b.c][1]} · ${collections[b.c][2]}</small><h2>Section ${b.num}</h2></div><button class="btn" autofocus>Close</button></div><div class="excerpt">${sectionBlocks(b).map(x=>blockHTML(x,'',true)).join('')}</div><div class="dialogend row between"><small>Archived text · Unreviewed</small><a class="btn primary" href="${address(b)}">Open in context @arrow-right@</a></div>`
+ modal.innerHTML=`<div class="dialogtop row between"><div><small>${collections[b.c][1]} · ${collections[b.c][2]}</small><h2>Section ${b.num}</h2></div><button class="btn wb-button" autofocus>Close</button></div><div class="excerpt">${sectionBlocks(b).map(x=>blockHTML(x,'',true)).join('')}</div><div class="dialogend row between"><small>Archived text · Unreviewed</small><a class="btn primary wb-button" data-kind="primary" href="${address(b)}">Open in context @arrow-right@</a></div>`
  decorateGroups(modal.querySelector('.excerpt'),sectionBlocks(b))
  modal.querySelector('button').onclick=()=>modal.close()
  modal.querySelector('.dialogend a').onclick=()=>{
@@ -265,7 +265,7 @@ function sectionList(c,p){
  }).join('')+'</div>'
 }
 function sidebar(c,n){
- return `<aside class="tree panel" aria-label="Code collections"><div class="row between treetop"><b>Collections</b><a class="link" href="#catalog">Full index</a></div>${codes.map(k=>{
+ return `<aside id="collections-tree" class="tree panel" aria-label="Code collections"><div class="row between treetop"><b>Collections</b><a class="link" href="#catalog">Full index</a><button class="btn tree-close">Close</button></div>${codes.map(k=>{
  const [icon,name]=collections[k],expanded=openCodes.has(k)
  return `<section class="branch ${expanded?'expanded':''}"><button class="row branchbtn" data-code="${k}" aria-expanded="${expanded}">${icon}<b>${name}</b>@chevron-right@</button><div class="branchbody">${topics[k].map(([p,title])=>`<a href="${href(k,p)}" class="topic row between ${k===c&&titleAt(c,n)===title?'selected':''}"><span>${title}</span></a>${k===c&&titleAt(c,n)===title?sectionList(c,p):''}`).join('')}</div></section>`
  }).join('')}</aside>`
@@ -276,12 +276,20 @@ function shell(c,n,content,label,target){
  activePage=c?titleAt(c,n):label
  const trailHTML=trail.map((x,i)=>`<a data-crumb="${i}" href="${escapeHTML(x.hash).replaceAll('"','&quot;')}">${escapeHTML(x.label)}</a> <span>›</span> `).join('')
  const item=c?topics[c].filter(([p])=>p<=n).at(-1):null
- view.innerHTML=`<div class="workspace"><button class="btn drawer">@book-open@ Collections</button>${sidebar(c,n)}<div class="workspacebody"><div class="crumbs"><a href="#catalog">Library</a><span>›</span>${trailHTML}${c?`<a href="${href(c,1)}">${collections[c][1]}</a><span>›</span><a class="topiccrumb" href="${href(c,item[0])}">${item[1]}</a><b class="sectioncrumb"></b>`:label}</div>${content}</div></div>`
- $('.drawer').onclick=()=>{
-  $('.tree').classList.toggle('shown')
+ view.innerHTML=`<div class="workspace"><button class="btn drawer" aria-expanded="false" aria-controls="collections-tree">@book-open@ Collections</button>${sidebar(c,n)}<div class="workspacebody"><div class="crumbs"><a href="#catalog">Library</a><span>›</span>${trailHTML}${c?`<a href="${href(c,1)}">${collections[c][1]}</a><span>›</span><a class="topiccrumb" href="${href(c,item[0])}">${item[1]}</a><b class="sectioncrumb"></b>`:label}</div>${content}</div></div>`
+ const drawer=$('.drawer'),tree=$('.tree')
+ tree.querySelector('.tree-close').onclick=()=>drawer.click()
+ drawer.onclick=()=>{
+  const shown=tree.classList.toggle('shown')
+  drawer.setAttribute('aria-expanded',shown)
+  if(!shown){drawer.focus();return}
+  tree.querySelector('.tree-close')?.focus({preventScroll:true})
   const sel=$('.tree .current')||$('.tree .selected')
   if(sel)sel.closest('.branchbody').scrollTop=sel.offsetTop-70
  }
+ $('.workspace').addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&tree.classList.contains('shown'))drawer.click()
+ })
  view.querySelectorAll('.branchbtn').forEach(el=>el.onclick=()=>{
   const k=el.dataset.code,opening=!openCodes.has(k)
   if(opening)openCodes.add(k);else openCodes.delete(k)
