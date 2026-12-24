@@ -145,10 +145,10 @@ suite('Milestone 1 Multi-User Playwright E2E Suite', { timeout: 240000 }, () => 
         await page.click('[data-case="1"]');
         assert.match(await page.locator('#result').innerText(), /The readings differ/);
 
-        // Structure anonymous mode
+        // Public deep links cannot open the staff editor
         await page.goto(`${srv.baseUrl}/#structure/g/4-2-1`);
-        await page.waitForSelector('#all');
-        assert.equal(await page.locator('#sync-status').isVisible(), false);
+        await page.waitForSelector('#structure-access');
+        assert.equal(await page.locator('.editwrap').count(), 0);
 
         assert.deepEqual(pageErrors, []);
       } finally {
@@ -246,6 +246,7 @@ suite('Milestone 1 Multi-User Playwright E2E Suite', { timeout: 240000 }, () => 
         csrf: authState.csrfToken,
       }));
       aliceId = sessionData.userId;
+      await db.pool.query('UPDATE users SET is_structure_staff = true WHERE email IN ($1,$2)', [aliceEmail,bobEmail]);
       assert.ok(sessionData.csrf);
 
       // Sign out and test password recovery via outbox
@@ -793,7 +794,7 @@ suite('Milestone 1 Multi-User Playwright E2E Suite', { timeout: 240000 }, () => 
 
     try {
       await legacyPage.goto('http://lex.local/Lex.html#structure/g/4-2-1');
-      await legacyPage.waitForSelector('#all');
+      await legacyPage.waitForSelector('#structure-access');
 
       const seedInfo = await legacyPage.evaluate(() => {
         const items = sections.get('g/4-2-1').parts.slice(1);

@@ -4,14 +4,14 @@ const {createHash}=require('node:crypto')
 const fs=require('node:fs')
 const path=require('node:path')
 const executablePath=process.env.CHROMIUM_PATH||(fs.existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined)
-async function reader(file,callback){
+async function reader(file,callback,document={path:file}){
  const browser=await chromium.launch({...(executablePath?{executablePath}:{}),args:['--no-sandbox']})
  try{
   const page=await browser.newPage()
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
   await page.route('**/*',route=>route.request().resourceType()==='document'?
-   route.fulfill({path:file}):route.abort())
+   route.fulfill(document):route.abort())
   await page.goto('http://lex.local/#structure')
   if(errors.length)throw Error(errors.join('\n'))
   return await callback(page)

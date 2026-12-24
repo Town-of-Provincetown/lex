@@ -5,7 +5,7 @@ const path = require('node:path');
 const express = require('express');
 const { loadConfig } = require('./config');
 const { createLogger, isPgError } = require('./lib/logger');
-const { attachSession } = require('./middleware/auth');
+const { attachSession, requireAuth, requireStructureStaff } = require('./middleware/auth');
 const { createHealthRouter } = require('./routes/health');
 const { createStaticRouter } = require('./routes/static');
 const authRoutes = require('./routes/auth');
@@ -114,6 +114,12 @@ function createApp({ pool, config = loadConfig(), logger = createLogger({ silent
   api.post('/baselines/import', express.json({ limit: BASELINE_IMPORT_JSON_LIMIT }));
   api.use(express.json({ limit: JSON_BODY_LIMIT_BYTES }));
   api.use(attachSession);
+
+  // The public Pages builds never include the editor module.
+  api.get('/structure.js', requireAuth, requireStructureStaff, (_req, res) => {
+    res.set('Cross-Origin-Resource-Policy', 'same-origin');
+    res.sendFile(path.resolve(__dirname, '../prototype/src/structure.js'), { cacheControl: false });
+  });
 
   const deps = { pool, config, logger };
 

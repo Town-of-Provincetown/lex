@@ -422,6 +422,7 @@ async function renderAdminUsersSection(container){
    <div><b>${escapeHTML(u.displayName)}</b> <small class="muted">${escapeHTML(u.email)} · ${escapeHTML(u.status)}${u.isPlatformAdmin?' · Platform Admin':''}</small></div>
    <div class="row" style="flex-wrap:wrap">
     <button type="button" class="btn adm-toggle-status" data-user-id="${escapeHTML(u.id)}" data-status="${u.status==='disabled'?'active':'disabled'}">${u.status==='disabled'?'Enable':'Disable'}</button>
+    ${!u.isPlatformAdmin&&u.status==='active'?`<button type="button" class="btn adm-structure" data-user-id="${escapeHTML(u.id)}" data-grant="${!u.isStructureStaff}">${u.isStructureStaff?'Revoke':'Grant'} Structure access</button>`:''}
     <button type="button" class="btn adm-toggle-admin" data-user-id="${escapeHTML(u.id)}" data-admin="${u.isPlatformAdmin?'0':'1'}">${u.isPlatformAdmin?'Revoke admin':'Make admin'}</button>
     ${u.status!=='disabled'?`<button type="button" class="btn adm-recovery" data-user-id="${escapeHTML(u.id)}">Issue recovery/setup link</button>`:''}
    </div>
@@ -459,6 +460,21 @@ async function renderAdminUsersSection(container){
     await renderAdminUsersSection(container)
    }catch(err){
     errEl.textContent=err.message||'Could not update user status'
+   }
+  }
+ })
+
+ container.querySelectorAll('.adm-structure').forEach(btn=>{
+  btn.onclick=async()=>{
+   btn.disabled=true
+   try{
+    await apiRequest('/api/admin/users/'+encodeURIComponent(btn.dataset.userId),{
+     method:'PATCH',body:{isStructureStaff:btn.dataset.grant==='true'}
+    })
+    await renderAdminUsersSection(container)
+   }catch(err){
+    btn.disabled=false
+    $('#adm-err').textContent=err.message||'Could not change Structure access'
    }
   }
  })

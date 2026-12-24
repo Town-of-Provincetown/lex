@@ -10,7 +10,7 @@ const executablePath=process.env.CHROMIUM_PATH||(fs.existsSync('/usr/bin/chromiu
    const errors=[]
    page.on('pageerror',e=>errors.push(e.message))
    page.setDefaultTimeout(10000)
-   await page.route('http://lex.local/**',route=>route.fulfill({path:__dirname+'/../'+(route.request().url().slice(17)||(width===390?'Lex.html':'index.html'))}))
+   await page.route('http://lex.local/**',r=>r.request().resourceType()==='document'?r.fulfill(require('./editor-fixture.cjs')(__dirname+'/../'+(width===390?'Lex.html':'index.html'))):r.abort())
    await page.goto('http://lex.local/#structure')
    const source=()=>page.evaluate(()=>JSON.stringify([pages,rows.map(({b})=>[token(b),b.owner,b.text])]))
    const original=await source()
@@ -91,7 +91,7 @@ const executablePath=process.env.CHROMIUM_PATH||(fs.existsSync('/usr/bin/chromiu
    // immediately followed by reload can leave a pending render in Chromium.
    const offline=await browser.newPage({viewport:{width,height:900}})
    offline.on('pageerror',e=>errors.push(e.message))
-   await offline.route('http://lex.local/**',r=>r.fulfill({path:__dirname+'/../'+(width===390?'Lex.html':'index.html')}))
+   await offline.route('http://lex.local/**',r=>r.request().resourceType()==='document'?r.fulfill(require('./editor-fixture.cjs')(__dirname+'/../'+(width===390?'Lex.html':'index.html'))):r.abort())
    await offline.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw Error('disabled')}}))
    await offline.goto('http://lex.local/#structure/g/4-2-1')
    await offline.click('#all')

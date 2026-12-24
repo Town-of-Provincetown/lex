@@ -418,6 +418,9 @@ async function flushAutosave(opts={}){
   syncState.inFlight=false
   if(err.status===401){
    syncState.status='expired-session'
+   // Preserve the pending change and reauthentication controls, lock editing.
+   document.querySelectorAll('.sourcepane, .editwrap .tools, .inspector > :not(#sync-status)').forEach(el=>el.inert=true)
+   document.querySelector('dialog.groupdialog[open]')?.close()
    syncState.statusDetail='Session expired · edits preserved locally for '+authState.user.email
    if(typeof renderAccountHeader==='function')renderAccountHeader()
   }else if(err.status===409){
@@ -665,8 +668,8 @@ async function draftsView(){
  input.value=''
  if(authState.staticMode){
   view.innerHTML=`<div class="auth-wrap stack"><h1>Drafts</h1>
-   <div class="panel pad stack"><p class="muted">Server draft sync is unavailable in static offline mode. You can still edit locally in Structure and export drafts.</p>
-   <div class="row"><a class="btn primary" href="#structure">Open Structure editor</a><a class="btn" href="#export-drafts">Export local drafts</a></div></div></div>`
+   <div class="panel pad stack"><p class="muted">Server draft sync is unavailable in static offline mode. Sign in to hosted Lex with staff access to edit structure. Existing local drafts can still be exported.</p>
+   <div class="row"><a class="btn" href="#export-drafts">Export local drafts</a></div></div></div>`
   return
  }
  if(!isSignedIn()){

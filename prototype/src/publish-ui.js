@@ -125,8 +125,8 @@ async function publishView(hash='publish'){
   view.innerHTML=`<div class="auth-wrap stack">
    <h1>Review &amp; Publication</h1>
    <section class="panel pad stack">
-    <p class="muted">Review, approval, and publication require signing in to hosted Lex. This static offline build displays published municipal code and supports local Structure drafts only.</p>
-    <div class="row"><a class="btn primary" href="#structure">Open Structure editor</a><a class="btn" href="#export-drafts">Export local drafts</a></div>
+    <p class="muted">Review, approval, and publication require signing in to hosted Lex. The static reader supports public reading and export of earlier local drafts.</p>
+    <div class="row"><a class="btn" href="#export-drafts">Export local drafts</a></div>
    </section>
   </div>`
   return

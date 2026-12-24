@@ -1,12 +1,6 @@
 const editURL=b=>'#structure/'+token(b)
 const example=sections.get('g/4-2-1')
-const editorTab=$('nav a[href="#structure"]')
-editorTab.addEventListener('click',e=>{
- if(!$('#law')||!activeBlock||e.ctrlKey||e.metaKey||e.shiftKey)return
- e.preventDefault()
- location.hash=editURL(activeBlock)
-})
-function structure(){
+export function structure(){
  syncReader=null
  if(modal.open)modal.close()
  input.value=''

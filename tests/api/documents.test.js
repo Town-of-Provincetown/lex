@@ -40,8 +40,8 @@ async function createUserAndSignIn({ pool, baseUrl, email, displayName, isPlatfo
   const password = 'CorrectHorseBatteryStaple123!';
   const passwordHash = await hashPassword(password);
   const userRes = await pool.query(
-    `INSERT INTO users (email, display_name, password_hash, is_platform_admin, status)
-     VALUES ($1, $2, $3, $4, 'active')
+    `INSERT INTO users (is_structure_staff, email, display_name, password_hash, is_platform_admin, status)
+     VALUES (true, $1, $2, $3, $4, 'active')
      RETURNING id, email, display_name`,
     [email, displayName, passwordHash, isPlatformAdmin]
   );
@@ -264,6 +264,21 @@ test('documents API: personal isolation, workspace RBAC, idempotency, concurrent
       email: 'carol@provincetown.example',
       displayName: 'Carol Reader',
     });
+
+    // A personal workspace (even one with owner permissions) is not a staff grant.
+    assert.equal((await fetch(srv.baseUrl+'/api/structure.js')).status, 401);
+    const moduleResponse = await alice.api('/api/structure.js');
+    assert.equal(moduleResponse.status, 200);
+    assert.match(moduleResponse.headers.get('cache-control'), /no-store/);
+    assert.match(moduleResponse.data, /export function structure/);
+    await pool.query('UPDATE users SET is_structure_staff=false WHERE id=$1', [carol.user.id]);
+    assert.equal((await carol.api('/api/structure.js')).status, 403);
+    for (const path of ['/api/documents', '/api/documents/1/revisions', '/api/documents/1/restore',
+      '/api/imports/preview', '/api/imports/commit', '/api/submissions', '/api/submissions/reverse']) {
+      assert.equal((await carol.api(path, {method:'POST',json:{}})).status, 403, path);
+    }
+    await pool.query('UPDATE users SET is_structure_staff=true WHERE id=$1', [carol.user.id]);
+    assert.equal((await carol.api('/api/structure.js')).status, 200);
 
     // Unauthenticated & missing CSRF checks
     const anonRes = await fetch(`${srv.baseUrl}/api/documents`);

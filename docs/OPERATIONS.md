@@ -152,7 +152,7 @@ If a plan fails, inspect staged dashboard edits, the active deployment and the l
 | Signal | Endpoint / Event | Expected Healthy State | Alert Condition & Action |
 | --- | --- | --- | --- |
 | Liveness | `GET /healthz` | `200 OK` `{ ok: true, status: "alive" }` | Non-200 or unreachable -> container restart (`ON_FAILURE`, max 5 retries) |
-| Readiness | `GET /readyz` | `200 OK` `{ ok: true, status: "ready", migrationVersion, sourceEditions, collectionsSeeded: 4 }` | `503` or `collectionsSeeded !== 4` for `>= 60s` -> page operator; check Postgres connectivity, pending migrations (`>= 3`), and reader build artifacts (`sourceEditions` is `>= 4` as `#20` adds enacted editions) |
+| Readiness | `GET /readyz` | `200 OK` `{ ok: true, status: "ready", migrationVersion, sourceEditions, collectionsSeeded: 4 }` | `503` or `collectionsSeeded !== 4` for `>= 60s` -> page operator; check Postgres connectivity, pending migrations (`>= 4`), and reader build artifacts (`sourceEditions` is `>= 4` as `#20` adds enacted editions) |
 | Release channel | `GET /api/publications/capabilities` | `200 OK` `{ configured, mode, reason }` | `configured: false` (`mode: "disabled"`) indicates neither `GITHUB_APP_*`, `GITHUB_TOKEN`, nor `LEX_PUBLISH_GIT_DIR` is provisioned; `POST /api/publications` returns `503` without exposing env var names |
 | Backup job | `backup_completed` / `backup_failed` JSON log | Daily `backup_completed` after `03:00 UTC` | Any `backup_failed` event or missing daily backup `> 26h` -> run `scripts/backup-db.sh` manually and check `/data` disk space |
 | Weekly verify | `.github/workflows/backup-verify.yml` | Weekly green run | Workflow failure -> inspect `verify-backup-restore.sh` output and re-run rehearsal |

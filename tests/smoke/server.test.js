@@ -85,7 +85,7 @@ test('smoke HTTP routes: healthz, readyz, static assets, traversal rejection, AP
         ok: true,
         status: 'ready',
         revision: process.env.LEX_TEST_RELEASE || null,
-        migrationVersion: 3,
+        migrationVersion: 4,
         sourceEditions: 4,
         collectionsSeeded: 4,
       });
@@ -101,7 +101,7 @@ test('smoke HTTP routes: healthz, readyz, static assets, traversal rejection, AP
         ok: true,
         status: 'ready',
         revision: process.env.LEX_TEST_RELEASE || null,
-        migrationVersion: 3,
+        migrationVersion: 4,
         sourceEditions: 5,
         collectionsSeeded: 4,
       });

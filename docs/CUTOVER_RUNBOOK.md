@@ -33,7 +33,7 @@ Execute on `staging` prior to production cutover:
    curl -fsS https://lex-staging-staging.up.railway.app/healthz
    curl -fsS https://lex-staging-staging.up.railway.app/readyz
    ```
-   Confirm `/readyz` returns `{"ok":true,"status":"ready","migrationVersion":3,"sourceEditions":4,"collectionsSeeded":4}` (with `sourceEditions >= 4` once `#20` enacted editions are published).
+   Confirm `/readyz` returns `{"ok":true,"status":"ready","migrationVersion":4,"sourceEditions":4,"collectionsSeeded":4}` (with `sourceEditions >= 4` once `#20` enacted editions are published).
 2. **Legacy Deep Links & Anonymous Reading (Fresh Incognito Browser):**
    - `/` and `/Lex.html` load cleanly without sign-in.
    - Verify legacy hash routes resolve identically:
@@ -60,7 +60,7 @@ Execute on `staging` prior to production cutover:
 3. **Verify Startup, Orphan Recovery & Readiness:**
    - Container entrypoint runs `node server/db/migrate.js && node server/seed/seed.js && exec node server/index.js`.
    - On startup, `server/index.js` executes `recoverOrphanedJobs`, `ensureEffectiveEditionsActivated`, and `syncPublicReaderOnBoot` before accepting HTTP traffic.
-   - Confirm `https://lex-production-c2d88c83.up.railway.app/readyz` returns `200 OK` with `migrationVersion >= 3`, `collectionsSeeded === 4`, and `sourceEditions >= 4`.
+   - Confirm `https://lex-production-c2d88c83.up.railway.app/readyz` returns `200 OK` with `migrationVersion >= 4`, `collectionsSeeded === 4`, and `sourceEditions >= 4`.
 4. **Verify Static Public Fallback Remains Independent:**
    - Check the `Deploy Lex alpha` run for this production commit. It verifies the public reader at `https://town-of-provincetown.github.io/lex/Lex.html` and the root redirect against the tested artifact. Open a deep link to confirm navigation.
 
@@ -72,7 +72,7 @@ Execute on `staging` prior to production cutover:
 
 1. **Health, Capabilities & Headers:**
    - `GET https://lex-production-c2d88c83.up.railway.app/healthz` -> `200 OK`
-   - `GET https://lex-production-c2d88c83.up.railway.app/readyz` -> `200 OK` (`collectionsSeeded: 4`, `migrationVersion >= 3`)
+   - `GET https://lex-production-c2d88c83.up.railway.app/readyz` -> `200 OK` (`collectionsSeeded: 4`, `migrationVersion >= 4`)
    - `GET https://lex-production-c2d88c83.up.railway.app/api/auth/session` -> `Cache-Control: no-store, private`, `Vary: Cookie`, `{ authenticated: false }`
    - `GET https://lex-production-c2d88c83.up.railway.app/api/public/history` -> `200 OK`, `Cache-Control: public, max-age=30, must-revalidate`, zero private `decisionNote`/`certificationNote`/M2 draft titles/emails.
    - When signed in as staff, `GET /api/publications/capabilities` returns `{ configured, mode, reason }` without leaking secret names.

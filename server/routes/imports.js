@@ -14,7 +14,7 @@ function createRouter({
   const { requireAuth, requireCsrf } = authMiddleware;
   const getPool = (req) => injectedPool || req.app?.locals?.pool;
 
-  router.post('/preview', requireAuth, requireCsrf, async (req, res, next) => {
+  router.post('/preview', requireAuth, requireCsrf, defaultAuth.requireStructureStaff, async (req, res, next) => {
     try {
       const pool = getPool(req);
       const body = req.body;
@@ -36,7 +36,7 @@ function createRouter({
     }
   });
 
-  router.post('/commit', requireAuth, requireCsrf, async (req, res, next) => {
+  router.post('/commit', requireAuth, requireCsrf, defaultAuth.requireStructureStaff, async (req, res, next) => {
     try {
       const pool = getPool(req);
       const result = await importService.commitImport({

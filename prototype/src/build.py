@@ -19,6 +19,7 @@ def build_reader(baseline=False, out_dir=None, jurisdiction_dir=None):
 
     js_modules = [
         'woodblock.js',
+        'review.js',
         'provisions.js',
         'stream.js',
         'groups.js',
@@ -26,7 +27,7 @@ def build_reader(baseline=False, out_dir=None, jurisdiction_dir=None):
         'sync.js',
         'editorial.js',
         'review-batch.js',
-        'structure.js',
+        'structure-access.js',
         'migration.js',
         'collab-crdt.js',
         'auth-ui.js',

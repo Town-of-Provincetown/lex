@@ -10,15 +10,6 @@
       "template": "workspace"
     },
     {
-      "id": "structure",
-      "name": "Structure",
-      "template": "workspace",
-      "keywords": [
-        "editor",
-        "group provisions"
-      ]
-    },
-    {
       "id": "review",
       "name": "Review",
       "keywords": [

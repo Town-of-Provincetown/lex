@@ -117,7 +117,7 @@ LIBRARY_PRINTS
 </section>
 </template>
 <header><div class="wrap row"><a data-standalone href="#library" class="row"><span class="logo">PT</span><span><b class="brand">Lex</b><small>Town of Provincetown</small></span></a>
-<nav data-standalone aria-label="Interface concepts"><a href="#library"><!-- @license lucide-static v0.468.0 - ISC --> @book-open@ Library</a><a href="#structure">@list-tree@ Structure</a><a href="#review"><!-- @license lucide-static v0.468.0 - ISC --> @git-compare@ Review</a><a href="#lab"><!-- @license lucide-static v0.468.0 - ISC --> @flask-conical@ Rule lab</a></nav><form id="find" class="row">@search@<input type="search" placeholder="Search text or section number" aria-label="Search all four collections"><button class="btn primary wb-button" data-kind="primary">Search</button></form><div id="account-slot" class="row acct-slot"></div></div></header>
+<nav data-standalone aria-label="Interface concepts"><a href="#library"><!-- @license lucide-static v0.468.0 - ISC --> @book-open@ Library</a><a hidden href="#structure">@list-tree@ Structure</a><a href="#review"><!-- @license lucide-static v0.468.0 - ISC --> @git-compare@ Review</a><a href="#lab"><!-- @license lucide-static v0.468.0 - ISC --> @flask-conical@ Rule lab</a></nav><form id="find" class="row">@search@<input type="search" placeholder="Search text or section number" aria-label="Search all four collections"><button class="btn primary wb-button" data-kind="primary">Search</button></form><div id="account-slot" class="row acct-slot"></div></div></header>
 <main id="view"></main>
 <footer class="row"><span id="library-actions"></span><span>Lex · Provincetown, MA &nbsp; / &nbsp; Archived editions · Unreviewed extraction</span><a class="row link" href="#catalog">Code catalog <!-- @license lucide-static v0.468.0 - ISC --> @arrow-right@</a></footer>
 <script>
@@ -126,14 +126,6 @@ const docs=[['<!-- @license lucide-static v0.468.0 - ISC --> @car@','Parking and
 let query=""
 CATALOG_JS
 const source=`<a class="row link" target="_blank" href="${parking}"><!-- @license lucide-static v0.468.0 - ISC --> @file-text@ Source PDF <!-- @license lucide-static v0.468.0 - ISC --> @arrow-up-right@</a>`
-function review(){
- const idleParagraph=tidy(pages.p[20].split('\n\n').find(x=>x.includes('Upon completion of an electric vehicle'))||'')
-view.innerHTML=`<a class="row back" href="#code/2026-11-09/p/4-10-3"><!-- @license lucide-static v0.468.0 - ISC --> @arrow-left@ Parking and Traffic · § 4-10-3</a>
-<div class="row between"><h1>Review an amendment</h1><span class="tag amber">Hypothetical draft</span></div><p class="muted title">Service fees and idle charges · Paragraph 2</p>
-<div class="two">${[0,1].map(i=>`<section class="panel pad"><div class="row between"><h2>${i?'Proposed wording':'Source wording'}</h2><span class="muted">${i?'Example only':'Nov 9, 2026'}</span></div><p class="quote">${idleParagraph.replace('fifteen (15)',i?'<ins>thirty (30)</ins>':'<del>fifteen (15)</del>')}</p></section>`).join('')}</div>
-<section class="panel pad" style="margin-top:20px"><div class="row between"><h2>When would the idle fee apply?</h2>${source}</div><p class="muted title">Assume the vehicle stays in its space after charging ends. Only the grace period changes.</p>
-<div class="two"><label>Minutes since charging ended<input id="minutes" type="range" min="0" max="60" value="20" style="width:100%;accent-color:var(--b)"><output id="elapsed"></output></label><div id="impact" aria-live="polite" class="stack"></div></div></section>`
-let m=document.querySelector('#minutes');m.oninput=()=>{document.querySelector('#elapsed').textContent=m.value+' min';document.querySelector('#impact').innerHTML=[15,30].map(t=>`<div class="row between"><b>${t===15?'Source':'Draft'} · ${t} min</b><span class="tag ${+m.value>t?'amber':'green'}">${+m.value>t?'Past grace period':'Within grace period'}</span></div>`).join('')};m.oninput()}
 function lab(){
 view.innerHTML=`<div class="eyebrow">Rule lab · Recreational shellfishing</div><h1 class="title">Quahog size limits</h1><p class="muted">Test two readings of Provincetown rule 3 alongside 322 CMR 6.20. This example considers size only.</p>
 <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr))">
@@ -166,7 +158,7 @@ function render(){
  if(tab==='library')library(h)
  else if(tab==='review')review()
  else if(tab==='lab')lab()
- else if(tab==='structure')structure()
+ else if(tab==='structure')openStructure()
  else if(tab==='post-review')postReviewView(h)
  else if(tab==='publish'&&typeof publishView==='function')publishView(h)
  else if(tab==='account')accountView()

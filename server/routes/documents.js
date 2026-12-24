@@ -31,7 +31,7 @@ function createRouter({
     }
   });
 
-  router.post('/', requireAuth, requireCsrf, async (req, res, next) => {
+  router.post('/', requireAuth, requireCsrf, defaultAuth.requireStructureStaff, async (req, res, next) => {
     try {
       const pool = getPool(req);
       const result = await documentService.createDocument({
@@ -61,7 +61,7 @@ function createRouter({
     }
   });
 
-  router.post('/:id/revisions', requireAuth, requireCsrf, async (req, res, next) => {
+  router.post('/:id/revisions', requireAuth, requireCsrf, defaultAuth.requireStructureStaff, async (req, res, next) => {
     try {
       const pool = getPool(req);
       const result = await documentService.commitRevision({
@@ -92,7 +92,7 @@ function createRouter({
     }
   });
 
-  router.post('/:id/restore', requireAuth, requireCsrf, async (req, res, next) => {
+  router.post('/:id/restore', requireAuth, requireCsrf, defaultAuth.requireStructureStaff, async (req, res, next) => {
     try {
       const pool = getPool(req);
       const result = await documentService.restoreRevision({
