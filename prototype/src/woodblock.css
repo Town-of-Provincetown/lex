@@ -58,10 +58,6 @@ html[data-embed] .jump select {border-color:var(--wb-edge); font-size:16px}
 /* Results and reading workspace */
 html[data-embed] #view:has(.workspace) {padding-top:12px}
 html[data-embed] .workspace .crumbs {margin:0; border-bottom:1px solid var(--wb-line)}
-html[data-embed] .workspace .result-count {font-size:20px; font-weight:650; margin-top:16px}
-html[data-embed] .filters .btn {font-size:13px; padding:6px 10px; min-height:36px}
-html[data-embed] .filters .btn:not([aria-current]) {background:none; border-color:transparent}
-html[data-embed] .filters .btn:hover {color:var(--wb-action); background:var(--wb-tint)}
 html[data-embed] .hit p, html[data-embed] #law {max-width:var(--wb-measure); margin-inline:auto}
 html[data-embed] .hit p {margin-left:0}
 html[data-embed] .workspace :is(.sectionlinks,.expanded .branchbtn,.refnote) {background:var(--wb-soft)}
@@ -87,8 +83,6 @@ html[data-embed] #law .block.reading, html[data-embed] .sectionlinks .current {b
   html[data-embed] body:has(.catalog,.workspace) #find {padding-left:8px; gap:6px}
   html[data-embed] body:has(.catalog,.workspace) #find .wb-button {padding-inline:10px}
   html[data-embed] body:has(.catalog,.workspace) #find svg {display:none}
-  html[data-embed] .filters {display:flex}
-  html[data-embed] .filters .btn {text-align:left; justify-content:start}
 }
 
 /* Structure has its own collection controls and draft export. Keep the
@@ -262,4 +256,47 @@ html[data-embed] body:has(.withrefs) header {box-shadow:0 -50px 0 white}
  .reader-actions #copy span:not(.copied) {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
  .reader-actions #copy span.copied {position:absolute;right:0;top:100%;white-space:nowrap;background:var(--ink);color:white;padding:6px 10px;border-radius:6px}
  .reader-actions .refbutton,.workspace .reader-actions .drawer {font-size:12px;padding:7px;gap:4px}
+}
+
+/* Passage search shares the reader's collection column. */
+#search-status {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.search-workspace {--space:clamp(16px,2vw,24px);row-gap:var(--space)}
+.search-workspace .crumbs {grid-column:1/-1;padding:8px 0 14px;margin:0}
+.search-workspace .crumbs a {display:inline-flex;align-items:center;gap:6px;font-weight:550}
+.search-workspace .filters {display:grid;margin:0;position:sticky;top:calc(var(--header-height,72px) + 16px)}
+.search-workspace .filters h2 {font-size:16px;padding:15px 16px}
+.search-workspace .filters a {display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:9px;
+ padding:13px 14px;border-top:1px solid var(--l);font-size:14px;line-height:1.4;font-weight:500}
+.search-workspace .filters b {font-size:12px;color:var(--m);font-weight:600;font-variant-numeric:tabular-nums}
+.search-workspace .filters svg,.search-workspace .hit small svg {color:var(--b);width:16px;height:16px}
+.search-workspace .filters a:hover,.search-workspace .hit:hover {background:var(--wb-soft,var(--surface-subtle))}
+.search-workspace .filters a[aria-current] {color:var(--b);background:var(--t);box-shadow:inset 3px 0 var(--b);font-weight:650}
+.search-workspace .filters a[aria-current] b {color:inherit}
+.search-workspace :is(.filters a,.hit):focus-visible {outline:2px solid var(--b);outline-offset:-3px}
+.search-list {min-width:0}
+.search-list .result-count {display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:5px 14px;margin-bottom:16px}
+.search-list h1 {font-size:clamp(21px,2vw,26px);letter-spacing:-.03em}
+.search-list .hit {position:relative;padding:var(--space);scroll-margin-top:calc(var(--header-height,72px) + 12px);overflow-wrap:anywhere}
+.search-list .hit small {gap:6px;flex-wrap:wrap;padding-right:24px;font-size:13px}
+.search-list .hit strong {font-weight:600;color:var(--ink);margin-left:4px}
+.search-list .hit h3 {font-size:18px;letter-spacing:-.015em;line-height:1.35;margin:8px 0}
+.search-list .hit p {font-size:15px;line-height:1.65}
+.search-list .open-hit {position:absolute;top:var(--space);right:var(--space);color:var(--b)}
+.search-list mark {background:var(--wb-warn-soft,#fff0cd);color:var(--wb-warn,#794300);font-weight:600;border-radius:3px}
+.search-empty {padding:var(--space);overflow-wrap:anywhere}
+.search-empty p {margin:8px 0 18px;color:var(--m)}
+.search-empty .btn {display:inline-flex}
+@media(max-width:900px){
+ .search-workspace .filters {position:static;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:18px}
+ .search-workspace .filters h2 {display:none}
+ .search-workspace .filters a {font-size:13px;padding:9px 10px;min-height:44px}
+ .search-workspace .filters a:first-of-type {grid-column:1/-1;border:0}
+ .search-workspace .filters a:nth-of-type(odd):not(:first-of-type) {border-left:1px solid var(--l)}
+ .search-workspace .crumbs {margin-bottom:12px}
+}
+@media(max-width:520px){
+ .search-workspace .filters a {grid-template-columns:1fr auto;gap:4px}
+ .search-workspace .filters svg {display:none}
+ .search-list .result-count {margin-bottom:12px}
+ .search-list .hit h3 {font-size:17px}
 }

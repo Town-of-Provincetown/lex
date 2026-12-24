@@ -4,6 +4,10 @@
 
 Lex is an unreviewed web prototype for Provincetown. The [build guide](../prototype/README.md) reproduces it without chat attachments. Use [product vision](PRODUCT_VISION.md) for user goals, [architecture](ARCHITECTURE.md) for the proposed system and [roadmap](../ROADMAP.md) for milestones. The [source register](../research/provincetown/SOURCES.md) and [shellfish pilot](../research/provincetown/SHELLFISH.md) document evidence and assumptions.
 
+## December 24, 2026 · Search results and collection filters
+
+The collection list now shows counts for the current query. Refining the text keeps the active filter, and returning from a match restores focus to the selected passage. Try parking in Parking and Traffic, open a result and return, then search for wetlands in the same collection. Check the option to broaden the search and the separate empty state for no matches across the library. Should a future search include archived editions as an explicit option?
+
 ## December 23, 2026 · Continuous Code Reader
 
 Readers need to copy the passage in view without scrolling to the beginning of an edition. Keep the section path, source or results link and citation action together. Align the selected passage after the Woodblock header appears and when column width changes. Preserve printed wording, edition links and grouped citations. Verify Review → § 4-10-3 → Copy citation, switch to § 4-10-2, then test a round trip from Zoning § 5300 through its references. Should readers be able to hide both side panels for uninterrupted reading?
