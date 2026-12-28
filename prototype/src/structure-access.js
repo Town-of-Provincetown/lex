@@ -14,11 +14,12 @@ function structureAccess(){
  const staticReader=authState.staticMode
  const link=staticReader?'https://lex-production-c2d88c83.up.railway.app/#account':'#account'
  const denied=isSignedIn() && syncState.status!=='expired-session'
- view.innerHTML=`<section id="structure-access" class="panel pad stack">
+ view.removeAttribute('data-staff')
+ view.innerHTML=`<section id="structure-access" class="wb-card wb-stack">
   <h1>Staff access required</h1>
   <p>${denied?'Your account does not have permission to edit structure.':'Sign in to hosted Lex with an authorized staff account to edit structure.'}</p>
-  <div class="row"><a class="btn primary" href="${link}" ${staticReader?'target="_top"':''}>${denied?'Account':'Staff sign-in'}</a>
-  <a class="link" href="#catalog">Library</a></div></section>`
+  <div class="wb-row"><a class="wb-button" data-kind="primary" href="${link}" ${staticReader?'target="_top"':''}>${denied?'Account':'Staff sign-in'}</a>
+  <a class="wb-button" data-kind="quiet" href="#catalog">Library</a></div></section>`
 }
 
 async function openStructure(){
@@ -26,6 +27,7 @@ async function openStructure(){
  if(modal.open)modal.close()
  if(!canUseStructure())return structureAccess()
  const hash=location.hash, user=authState.user.id
+ view.setAttribute('data-staff','')
  view.innerHTML='<p role="status">Loading Structure…</p>'
  let editor
  try{

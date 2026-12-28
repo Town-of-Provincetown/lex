@@ -197,8 +197,8 @@ export function structure(){
   dialog.innerHTML=`<div class="dialogtop"><small>${collections[c][1]} · ${items.length} blocks</small><h2>${types.get(format)+(list?' · § '+listParent(items).num:'')}</h2></div>
    <div class="excerpt"><${tag} class="${list?'motions':format==='group'?'visualgroup':'editorial'}">${items.map(b=>`<${child} data-item>${escapeHTML(text(b))}</${child}>`).join('')}</${tag}></div>
    <div class="dialogend stack"><div class="checks wb-notice" role="status">✓ Exact text and order verified</div><div class="row between"><button class="btn wb-button" id="back">Back</button><button class="btn primary wb-button" data-kind="primary" id="apply">Apply to draft</button></div></div>`
-  document.body.append(dialog)
-  dialog.onclose=()=>dialog.remove()
+  const host=staffHost(dialog)
+  dialog.onclose=()=>host.remove()
   dialog.showModal()
   function verify(){
    const nodes=[...dialog.querySelector('.excerpt').firstElementChild.children]

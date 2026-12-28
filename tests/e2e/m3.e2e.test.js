@@ -1268,7 +1268,7 @@ suite('Milestone 3 Complete In-App Publication & Enacted Amendment Playwright E2
         assert.equal((await anonFuturePage.locator('#law').innerText()).includes('2027 ATM Art. 14'), false);
 
         // Follow banner link to #code/2027-07-01/g/...
-        await anonFuturePage.click('.edition-banner.adopted a.btn');
+        await anonFuturePage.click('.edition-banner.adopted a');
         await anonFuturePage.waitForSelector('.edition-banner.adopted:has-text("Adopted — effective 2028-06-01")');
         assert.match(await anonFuturePage.locator('#law').innerText(), /2027 ATM Art\. 14/);
 

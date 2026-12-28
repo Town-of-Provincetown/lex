@@ -1,6 +1,6 @@
 # 0010 · Use the WoodBlock v1 kit for the public reader
 
-[Decision 0012](0012-staged-home.md) supersedes the embedded redirect and initial reader load.
+[Decision 0012](0012-staged-home.md) supersedes the embedded redirect and initial reader load. [Decision 0013](0013-woodblock-only.md) retires the portable reader and puts citations and searches in the WoodBlock address.
 
 A resident should be able to browse the code without leaving the Town tools menu. Copying Lex into the shell would create two builds of the same reader and two publication paths for the archive.
 

@@ -67,6 +67,7 @@ function decorateGroups(container,items){
    const li=document.createElement('li')
    li.id=el.id
    li.className=el.className
+   if(el.dataset.kind)li.dataset.kind=el.dataset.kind
    li.append(...el.firstElementChild.childNodes)
    wrapper.append(li)
    el.remove()

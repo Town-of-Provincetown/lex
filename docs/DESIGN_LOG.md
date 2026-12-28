@@ -4,6 +4,12 @@
 
 Lex is an unreviewed web prototype for Provincetown. The [build guide](../prototype/README.md) reproduces it without chat attachments. Use [product vision](PRODUCT_VISION.md) for user goals, [architecture](ARCHITECTURE.md) for the proposed system and [roadmap](../ROADMAP.md) for milestones. The [source register](../research/provincetown/SOURCES.md) and [shellfish pilot](../research/provincetown/SHELLFISH.md) document evidence and assumptions.
 
+## December 28, 2026 · One reader, inside WoodBlock
+
+People reached two versions of Lex. A copied citation opened the one without the Town menu, and a WoodBlock address could not name a passage. [Decision 0013](decisions/0013-woodblock-only.md) keeps the version inside WoodBlock, forwards old links to it and gives each passage, topic and search its own address. Every public page now takes its styles from the Design System. The signed-in screens keep theirs for now.
+
+Open an old link to § 4-10-3 and check that it reaches the same passage in WoodBlock. Copy the citation and open it in a new tab. Search for parking permits, open a result, then go back twice: first to the search, then to the page before it. On a phone, open Collections and References. On the staff site, sign in and group the motions in § 4-2-1. Should a forwarded search result keep its highlighted words?
+
 ## December 24, 2026 · Inherit reader controls
 
 Library tabs, copy feedback and search highlights now use shared control roles in WoodBlock. The portable reader keeps local fallbacks so an archived download still works offline. Run the reader tests and change the corner setting in Templates with the catalog open on desktop and phone. Check search, copy a citation and return to the library. Should later archive exports freeze the published theme for each edition?

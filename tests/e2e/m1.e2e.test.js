@@ -137,7 +137,7 @@ suite('Milestone 1 Multi-User Playwright E2E Suite', { timeout: 240000 }, () => 
         // Review
         await page.goto(`${srv.baseUrl}/#review`);
         await page.waitForSelector('#minutes');
-        assert.match(await page.locator('h1').innerText(), /Review an amendment/);
+        assert.match(await page.locator('#view h1').innerText(), /Review an amendment/);
         await page.locator('#minutes').fill('20');
         await page.locator('#minutes').dispatchEvent('input');
         assert.match(await page.locator('#impact').innerText(), /Past grace period/);
@@ -145,7 +145,7 @@ suite('Milestone 1 Multi-User Playwright E2E Suite', { timeout: 240000 }, () => 
         // Rule Lab
         await page.goto(`${srv.baseUrl}/#lab`);
         await page.waitForSelector('#result');
-        assert.match(await page.locator('h1').innerText(), /Quahog size limits/);
+        assert.match(await page.locator('#view h1').innerText(), /Quahog size limits/);
         await page.click('[data-case="1"]');
         assert.match(await page.locator('#result').innerText(), /The readings differ/);
 

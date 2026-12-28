@@ -179,25 +179,25 @@ function exportDraftsView(){
  const entries=Object.entries(found)
  const defaultOwner=authState.user?.displayName||authState.user?.email||''
 
- view.innerHTML=`<div class="auth-wrap stack">
-  <div class="row between"><div><h1>Export browser-local drafts</h1><p class="muted">Create a portable <code>lex-draft-export/v1</code> archive without erasing local storage.</p></div>
-  <a class="btn" href="${isSignedIn()?'#import':'#catalog'}">${isSignedIn()?'Go to Import →':'Back to Library'}</a></div>
-  ${storageUnavailable?'<div class="panel pad" role="alert">Browser storage is unavailable in this session.</div>':''}
-  <section class="panel pad stack">
+ view.innerHTML=`<div class="wb-stack" data-gap="wide">
+  <div class="wb-heading"><div><h1>Export browser-local drafts</h1><p>Create a portable <code>lex-draft-export/v1</code> archive without erasing local storage.</p></div>
+  <a class="wb-button" href="${isSignedIn()?'#import':'#catalog'}">${isSignedIn()?'Go to Import →':'Back to Library'}</a></div>
+  ${storageUnavailable?'<div class="wb-notice" data-kind="warn" role="alert">Browser storage is unavailable in this session.</div>':''}
+  <section class="wb-card wb-stack">
    <h2>Discovered local drafts</h2>
-   ${entries.length?entries.map(([c,info])=>`<div class="line between" style="padding:10px 0">
-    <div><b>${escapeHTML(collections[c]?.[1]||c)}</b>
+   ${entries.length?entries.map(([c,info])=>`<div class="wb-row wb-between">
+    <div class="wb-stack"><b>${escapeHTML(collections[c]?.[1]||c)}</b>
     <small>Edition ${escapeHTML(info.edition)} · ${info.events.length} event(s)${info.previousEvents?.length?' · '+info.previousEvents.length+' previous backup event(s)':''}</small>
     <small>Keys: ${escapeHTML(info.sources.join(', '))}</small></div>
-    <span class="tag green">Ready</span>
-   </div>`).join(''):'<p class="muted">No legacy browser-local drafts (<code>lex:editorial:v1:*</code>, <code>lex:groups:v1:*</code>, or <code>lex:structure:*</code>) were found in this browser origin.</p>'}
-   <label>Owner label (optional)<input class="bm-input" id="export-owner" value="${escapeHTML(defaultOwner)}" placeholder="e.g. Jane Doe"></label>
-   <div class="row">
-    <button type="button" class="btn primary" id="download-export" ${entries.length?'':'disabled'}>Download JSON export</button>
-    <button type="button" class="btn" id="copy-export" ${entries.length?'':'disabled'}>Copy export JSON</button>
+    <span class="wb-status" data-kind="ok">Ready</span>
+   </div>`).join(''):'<p class="wb-muted">No legacy browser-local drafts (<code>lex:editorial:v1:*</code>, <code>lex:groups:v1:*</code>, or <code>lex:structure:*</code>) were found in this browser origin.</p>'}
+   <label class="wb-field">Owner label (optional)<input id="export-owner" value="${escapeHTML(defaultOwner)}" placeholder="e.g. Jane Doe"></label>
+   <div class="wb-row">
+    <button type="button" class="wb-button" data-kind="primary" id="download-export" ${entries.length?'':'disabled'}>Download JSON export</button>
+    <button type="button" class="wb-button" id="copy-export" ${entries.length?'':'disabled'}>Copy export JSON</button>
    </div>
-   <div id="export-status" role="status" class="muted"></div>
-   <textarea class="bm-textarea" id="export-preview" readonly hidden aria-label="Export JSON preview"></textarea>
+   <div id="export-status" role="status" class="wb-muted"></div>
+   <div class="wb-field"><textarea id="export-preview" readonly hidden aria-label="Export JSON preview"></textarea></div>
   </section>
  </div>`
 
