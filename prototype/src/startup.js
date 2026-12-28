@@ -6,7 +6,7 @@
  const home=!location.hash||location.hash==='#home'
  const main=document.querySelector('main')
  const message=document.createElement('p')
- message.className='row'
+ message.className='wb-row'
  message.setAttribute('role','status')
  message.hidden=true
  main.before(message)
@@ -19,13 +19,14 @@
   main.setAttribute('aria-busy',String(away))
   message.hidden=true
   if(!away)return
-  const direct=document.createElement('a')
-  direct.href='Lex.html'+location.hash
-  direct.target='_top'
-  direct.className='link'
-  direct.textContent='Open directly ↗'
-  message.replaceChildren(failed?'The reader could not load. ':'Loading Lex… ',direct)
-  if(failed){message.hidden=false;main.removeAttribute('aria-busy')}
+  message.textContent='Loading Lex…'
+  if(failed){
+   const again=document.createElement('button')
+   again.className='wb-link'
+   again.textContent='Try again'
+   again.onclick=()=>location.reload()
+   message.replaceChildren('The reader could not load.',again)
+   message.hidden=false;main.removeAttribute('aria-busy')}
   else timer=setTimeout(()=>message.hidden=false,1000)
   start()
  }

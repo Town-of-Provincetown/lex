@@ -1,4 +1,4 @@
-new ResizeObserver(([e])=>document.documentElement.style.setProperty("--header-height",e.target.offsetHeight+"px")).observe(document.querySelector("header"))
+new ResizeObserver(([e])=>document.documentElement.style.setProperty("--wb-top",e.target.offsetHeight+"px")).observe(document.querySelector("header"))
 // Source offsets remain private import metadata. The reader navigates by topic and block.
 const printedIndexes={g:[2,4,5,6,7],p:[2,3],z:[3],h:[2]}
 const streams={},rows=[],aliases=new Map()
@@ -40,13 +40,15 @@ function updateNavigation(c,b){
  const branch=document.querySelector('[data-code="'+c+'"]')?.nextElementSibling
  if(branch&&topic.hash!==path){
   topic.href=path;topic.textContent=activePage
-  branch.querySelector('.selected')?.classList.remove('selected')
+  const old=branch.querySelector('.selected')
+  old?.classList.remove('selected')
+  old?.removeAttribute('aria-current')
   branch.querySelector('.sectionlinks')?.remove()
   const a=branch.querySelector('[href="'+path+'"]')
-  if(a){a.classList.add('selected');a.insertAdjacentHTML('afterend',sectionList(c,b.n));branch.scrollTop=a.offsetTop-50}
+  if(a){a.classList.add('selected');a.setAttribute('aria-current','true');a.insertAdjacentHTML('afterend',sectionList(c,b.n));branch.scrollTop=a.offsetTop-50}
  }
  const num=b.owner||b.num||''
- $('.sectioncrumb').textContent=num?'›  § '+num:''
+ $('.sectioncrumb').textContent=num?'› § '+num:''
  if(typeof schedulePreferencesSave==='function')schedulePreferencesSave({lastCollection:b.c,lastTopicSlug:slug(activePage),lastBlockId:b.id,lastHash:location.hash||address(b)})
  const edDate=b.editionDate||edition[c]
  const old=branch?.querySelector('.current'),link=(branch&&num)?branch.querySelector('[href="#code/'+edDate+'/'+c+'/'+num+'"]'):null
@@ -65,26 +67,26 @@ function editionBannersHTML(c,edDate,edInfo,start,redirectedFrom){
  const status=edInfo?.status||'effective'
  const effLink=href(c,1)
  if(redirectedFrom){
-  parts.push(`<div class="note edition-banner" role="status"><span>Section <b>${escapeHTML(redirectedFrom)}</b> was renumbered to <b>${escapeHTML(start.num||start.id)}</b> in the ${escapeHTML(edDate)} edition.</span></div>`)
+  parts.push(`<div class="wb-notice" role="status"><span>Section <b>${escapeHTML(redirectedFrom)}</b> was renumbered to <b>${escapeHTML(start.num||start.id)}</b> in the ${escapeHTML(edDate)} edition.</span></div>`)
  }
  if(status==='adopted_pending_effective'){
   const effDate=edInfo.effectiveDate||edDate
   const auth=edInfo.enactingAuthority?' · '+escapeHTML(edInfo.enactingAuthority):''
   const app=edInfo.approvalDate?' · Approved '+escapeHTML(edInfo.approvalDate):''
-  parts.push(`<div class="note row between edition-banner adopted" role="status"><span><b>Adopted — effective ${escapeHTML(effDate)}</b>${auth}${app}</span><a class="btn" href="${effLink}">View effective edition →</a></div>`)
+  parts.push(`<div class="edition-banner adopted wb-notice wb-row wb-between" data-kind="warn" role="status"><span><b>Adopted — effective ${escapeHTML(effDate)}</b>${auth}${app}</span><a class="wb-button" href="${effLink}">View effective edition →</a></div>`)
  }else if(status==='superseded'){
-  parts.push(`<div class="note row between edition-banner superseded" role="status"><span><b>Superseded edition (${escapeHTML(edDate)})</b> · Historical legislative archive</span><a class="btn" href="${effLink}">View effective edition →</a></div>`)
+  parts.push(`<div class="edition-banner superseded wb-notice wb-row wb-between" role="status"><span><b>Superseded edition (${escapeHTML(edDate)})</b> · Historical legislative archive</span><a class="wb-button" href="${effLink}">View effective edition →</a></div>`)
  }else{
   const adopted=adoptedPendingEditions(c)[0]
   if(adopted){
    const effDate=adopted.effectiveDate||adopted.editionDate
    const firstAdoptedId=(editionStreams[c]?.[adopted.editionDate]?.[0]?.id)||start.id
-   parts.push(`<div class="note row between edition-banner adopted" role="status"><span><b>Adopted amendment pending effective date</b> (effective ${escapeHTML(effDate)})</span><a class="btn" href="#code/${escapeHTML(adopted.editionDate)}/${c}/${escapeHTML(firstAdoptedId)}">View adopted text (effective ${escapeHTML(effDate)})</a></div>`)
+   parts.push(`<div class="edition-banner adopted wb-notice wb-row wb-between" data-kind="warn" role="status"><span><b>Adopted amendment pending effective date</b> (effective ${escapeHTML(effDate)})</span><a class="wb-button" href="#code/${escapeHTML(adopted.editionDate)}/${c}/${escapeHTML(firstAdoptedId)}">View adopted text (effective ${escapeHTML(effDate)})</a></div>`)
   }
  }
  if(typeof isSignedIn==='function'&&isSignedIn()&&((syncState.document&&syncState.collection===c)||dirty(c))){
   const label=syncState.document?(escapeHTML(syncState.document.title)+' (Rev '+syncState.document.currentRevisionNumber+')'):'Local workspace draft'
-  parts.push(`<div class="note row between edition-banner proposed" role="status"><span><b>Proposed</b> · Unapproved private draft: ${label}</span><a class="link" href="#structure/${token(start)}">Open in Structure →</a></div>`)
+  parts.push(`<div class="edition-banner proposed wb-notice wb-row wb-between" role="status"><span><b>Proposed</b> · Unapproved private draft: ${label}</span><a class="wb-link" href="#structure/${token(start)}">Open in Structure →</a></div>`)
  }
  return parts.join('')
 }
@@ -114,12 +116,12 @@ function read(c,n,q='',scope='',target=null,requestedEdition=null,redirectedFrom
   const topic=titleAt(c,b.n)
   if(topic!==current){
    current=topic
-   html+=`<h2 class="streamtitle ${b.kind==='chapter'?'duplicate':''}" data-start="${b.id}">${topic}</h2>`
-   if(tableText.has(topic))html+=`<details class="alignment"><summary>View aligned columns</summary><pre tabindex="0">${escapeHTML(tableText.get(topic))}</pre></details>`
+   html+=`<h2 class="streamtitle" ${b.kind==='chapter'?'data-repeated':''} data-start="${b.id}">${topic}</h2>`
+   if(tableText.has(topic))html+=`<details class="alignment"><summary>View aligned columns</summary><pre class="wb-code" data-columns tabindex="0">${escapeHTML(tableText.get(topic))}</pre></details>`
   }
-  if(b.c==='p'&&b.num==='4-10-3')html+='<a class="link example" href="#review">Review example →</a>'
+  if(b.c==='p'&&b.num==='4-10-3')html+='<p><a class="wb-link" href="#review">Review example →</a></p>'
   if(isBaseStream&&c==='h'&&b.n===55){
-   html+='<div id="block-'+b.id+'" class="block">MacMillan Pier map</div>'
+   html+='<div id="block-'+b.id+'" class="block wb-passage">MacMillan Pier map</div>'
   }else html+=blockHTML(b,b===start?q:'')
   if(isBaseStream){
    const image=figures[c+b.n]
@@ -134,7 +136,7 @@ function read(c,n,q='',scope='',target=null,requestedEdition=null,redirectedFrom
  const draftNote=(typeof isSignedIn==='function'&&isSignedIn()&&syncState.document&&syncState.collection===c)
   ?` · Proposed draft: ${escapeHTML(syncState.document.title)} (Rev ${syncState.document.currentRevisionNumber})`:''
  const banners=editionBannersHTML(c,edDate,edInfo,start,redirectedFrom)
- shell(c,start.n,`<div class="panel sheet"><article><div class="streammeta row between"><span>${escapeHTML(displayDate)} edition · ${escapeHTML(edStatusLabel)} · Unreviewed extraction${draftNote} ${dirty(c)?'<a class="link" href="#structure/'+token(start)+'">Proposed draft preview</a>':''}</span></div>${banners}<div id="law">${html}</div></article></div>`,null,start)
+ shell(c,start.n,`<article class="wb-text" data-long><div class="wb-stack"><p class="streammeta wb-small wb-muted">${escapeHTML(displayDate)} edition · ${escapeHTML(edStatusLabel)} · Unreviewed extraction${draftNote} ${dirty(c)&&canUseStructure()?'<a class="wb-link" href="#structure/'+token(start)+'">Proposed draft preview</a>':''}</p>${banners}</div><div id="law">${html}</div></article>`,null,start)
  const law=$('#law')
  if(isBaseStream||(edInfo?.status==='effective'&&edDate===activeEditionDate(c)))decorateGroups(law,stream)
  const nodes=Array.from(law.querySelectorAll('.block'))
@@ -146,11 +148,11 @@ function read(c,n,q='',scope='',target=null,requestedEdition=null,redirectedFrom
  path.append(...bar.childNodes)
  bar.append(path)
  mountReferences(c,law,edDate)
- bar.insertAdjacentHTML('beforeend',`<a class="returnlink link" href="${q?dest:url}" ${q?'':'target="_blank"'}>${q?'← Results':'Source PDF @arrow-up-right@'}</a>`)
+ bar.insertAdjacentHTML('beforeend',`<a class="returnlink wb-link" href="${q?dest:url}" ${q?'':'target="_blank"'}>${q?'← Results':'Source PDF @arrow-up-right@'}</a>`)
  const actions=document.createElement('div')
  actions.className='reader-actions wb-toolbar'
  actions.append($('.drawer'),$('.refbutton'))
- actions.insertAdjacentHTML('beforeend','<button class="btn wb-button" id="copy" aria-label="Copy citation" title="Copy citation">@copy@<span aria-live="polite">Copy citation</span></button>')
+ actions.insertAdjacentHTML('beforeend','<button class="wb-button" id="copy" aria-label="Copy citation" title="Copy citation">@copy@<span class="wb-word" aria-live="polite">Copy citation</span></button>')
  bar.append(actions)
  const header=document.querySelector('header')
  const top=()=>header.offsetHeight+bar.offsetHeight+18
@@ -158,7 +160,7 @@ function read(c,n,q='',scope='',target=null,requestedEdition=null,redirectedFrom
  const spot=!target&&law.querySelector('[data-start="'+start.id+'"]')||el
  function jump(){
   // Review hides the header. Restore its sticky offset before the first paint.
-  document.documentElement.style.setProperty('--header-height',header.offsetHeight+'px')
+  document.documentElement.style.setProperty('--wb-top',header.offsetHeight+'px')
   if(start===stream[0])scrollTo(0,0)
   else if(spot)scrollBy(0,spot.getBoundingClientRect().top-top())
   updateNavigation(c,start)
@@ -179,7 +181,7 @@ function read(c,n,q='',scope='',target=null,requestedEdition=null,redirectedFrom
   // Reflow can move a passage thousands of pixels in a continuous edition.
   if(law.clientWidth!==readingWidth){
    readingWidth=law.clientWidth
-   const anchor=law.querySelector('.reading')
+   const anchor=law.querySelector('[data-reading]')
    if(anchor&&scrollY>0)scrollBy(0,anchor.getBoundingClientRect().top-top())
   }
   let lo=0,hi=nodes.length
@@ -200,18 +202,13 @@ function read(c,n,q='',scope='',target=null,requestedEdition=null,redirectedFrom
  $('#copy').onclick=async()=>{
   const b=activeBlock||start,num=b.owner||b.num
   const cited=groupFor.get(b)?.parent||b
-  const link=new URL(address(cited),location.href)
-  if(link.searchParams.get('embed')==='woodblock'){
-   link.searchParams.delete('embed')
-   link.searchParams.delete('layout')
-  }
-  const citation='Town of Provincetown, '+name+', '+(num?'§ '+num:titleAt(c,b.n))+' ('+displayDate+'). '+link.href
+  const citation='Town of Provincetown, '+name+', '+(num?'§ '+num:titleAt(c,b.n))+' ('+displayDate+'). '+shareURL(address(cited).slice(1))
   try{
    await navigator.clipboard.writeText(citation)
    copyLabel.textContent='Citation copied'
-   copyLabel.classList.add('copied','wb-feedback')
+   copyLabel.classList.add('wb-feedback')
    clearTimeout(resetCopy)
-   resetCopy=setTimeout(()=>{copyLabel.textContent='Copy citation';copyLabel.classList.remove('copied','wb-feedback')},1800)
+   resetCopy=setTimeout(()=>{copyLabel.textContent='Copy citation';copyLabel.classList.remove('wb-feedback')},1800)
   }catch{prompt('Copy citation',citation)}
  }
  if(typeof loadPublicHistory==='function'&&typeof isStaticEnvironment==='function'&&!isStaticEnvironment()){
@@ -245,32 +242,31 @@ function sourceLink(b,i,num){
  const start=Math.max(0,i-55),end=i+num.length+66
  const left=b.text.slice(start,i).replace(start?/^\S*\s+/:/^$/,'')
  const right=b.text.slice(i+num.length,end).replace(end<b.text.length?/\s+\S*$/:/^$/,'')
- return `<a href="${address(b)}" class="incoming-link">
+ return `<a href="${address(b)}" class="incoming-link wb-result">
  <small>${collections[b.c][1]}</small>
- <div class="row between"><b>${b.owner?'§ '+b.owner:escapeHTML(titleAt(b.c,b.n))}</b>@arrow-right@</div>
- <p>${start?'…':''}${escapeHTML(left)}<strong>${num}</strong>${escapeHTML(right)}${end<b.text.length?'…':''}</p></a>`
+ <h3>${b.owner?'§ '+b.owner:escapeHTML(titleAt(b.c,b.n))}</h3>@arrow-right@
+ <p>${start?'…':''}${escapeHTML(left)}<mark>${num}</mark>${escapeHTML(right)}${end<b.text.length?'…':''}</p></a>`
 }
 function mountReferences(c,law,edDate){
  const workspace=$('.workspace')
- workspace.classList.add('withrefs')
- workspace.insertAdjacentHTML('beforeend',`<aside id="incoming" class="panel" aria-label="Referenced by"><div class="refheader row between"><h2>Referenced by</h2><span class="tag"></span><button class="refclose btn">Close</button></div><div class="refsubject"></div><div class="reflist"></div><div class="refnote">Based on matching citations in all four collections. Some references may be missing.</div></aside>`)
- $('.crumbs').insertAdjacentHTML('beforeend','<button class="refbutton link" aria-controls="incoming" aria-expanded="false">References & history</button>')
+ workspace.insertAdjacentHTML('beforeend',`<aside id="incoming" class="wb-rail" data-side aria-label="Referenced by"><div class="refheader wb-rail-head"><h2>Referenced by</h2><b class="refcount wb-muted"></b><button class="refclose wb-button wb-drawer" data-size="compact" data-for="side">Close</button></div><p class="refsubject"></p><div class="reflist wb-results wb-scroll"></div><footer class="refnote">Based on matching citations in all four collections. Some references may be missing.</footer></aside>`)
+ $('.crumbs').insertAdjacentHTML('beforeend','<button class="refbutton wb-button wb-drawer" data-for="side" aria-controls="incoming" aria-expanded="false">References & history</button>')
  const pane=$('#incoming'),toggle=$('.refbutton'),close=$('.refclose')
  pane.dataset.edition=edDate||edition[c]
  panelTabs(c,pane)
  function open(state){
-  pane.classList.toggle('revealed',state)
+  pane.toggleAttribute('data-open',state)
   toggle.setAttribute('aria-expanded',state)
   if(state){
-   $('.tree').classList.remove('shown')
+   $('.tree').removeAttribute('data-open')
    $('.drawer').setAttribute('aria-expanded','false')
    close.focus()
   }else toggle.focus()
  }
- toggle.onclick=()=>open(!pane.classList.contains('revealed'))
+ toggle.onclick=()=>open(!pane.hasAttribute('data-open'))
  close.onclick=()=>open(false)
- workspace.addEventListener('keydown',e=>{if(e.key==='Escape'&&pane.classList.contains('revealed'))open(false)})
- $('.drawer').addEventListener('click',()=>{if(pane.classList.contains('revealed')){open(false);$('.tree-close').focus()}})
+ workspace.addEventListener('keydown',e=>{if(e.key==='Escape'&&pane.hasAttribute('data-open'))open(false)})
+ $('.drawer').addEventListener('click',()=>{if(pane.hasAttribute('data-open')){open(false);$('.tree-close').focus()}})
  pane.addEventListener('click',e=>{
   const a=e.target.closest('.incoming-link')
   if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
@@ -295,18 +291,18 @@ function showReferences(b){
  pane.dataset.block=token(b)
  pane.dataset.edition=b.editionDate||edition[b.c]
  const node=document.getElementById('block-'+b.id)
- const old=$('#law .reading')
- if(old!==node){old?.classList.remove('reading');node?.classList.add('reading')}
+ const old=$('#law [data-reading]')
+ if(old!==node){old?.removeAttribute('data-reading');node?.setAttribute('data-reading','')}
  if(pane.dataset.key===key)return
  pane.dataset.key=key
  showTimeline(b.c,pane,b)
  const entries=incoming.get(key)||new Map(),count=entries.size
- $('.refheader .tag').textContent=count
+ $('.refcount').textContent=count
  $('.refbutton').textContent='References ('+count+')'
  $('.refbutton').setAttribute('aria-label','References ('+count+'), history and proofs')
  $('.refsubject').textContent=num?collections[b.c][1]+' · § '+num:'No numbered provision selected'
  const list=$('.reflist')
  list.innerHTML=count?[...entries].map(([source,i])=>sourceLink(source,i,num)).join(''):
- `<div class="refempty">${num?'No matching citations found for this section.':'Select a numbered provision in the text to see its references.'}<a class="link" href="${address(sections.get('z/5300'))}">Explore Zoning § 5300 →</a></div>`
+ `<div class="refempty wb-rows"><p>${num?'No matching citations found for this section.':'Select a numbered provision in the text to see its references.'}</p><p><a class="wb-link" href="${address(sections.get('z/5300'))}">Explore Zoning § 5300 →</a></p></div>`
  list.scrollTop=0
 }

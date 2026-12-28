@@ -7,7 +7,7 @@ python src/import.py
 python src/build.py
 ```
 
-Open Lex.html for a portable copy or serve index.html with figures/ for smaller initial loads. Rebuild after source edits. Keep PDFs, extraction caches, illustrations and builds out of source branches. Inter and Lucide notices are in src/shell.html.
+The staff server serves both builds: index.html with figures/, and Lex.html, which holds its figures and is the file that publication checks. The public reader opens in WoodBlock from the staged site below. Public pages load their styles from the published Design System, so both need a connection. Rebuild after source edits. Keep PDFs, extraction caches, illustrations and builds out of source branches. The Lucide notice is in src/shell.html.
 
 Run these smoke checks with Node, Playwright and /usr/bin/chromium. The tests intercept local requests and use both builds.
 
@@ -19,7 +19,7 @@ node src/test-links.cjs
 
 ## Where to work
 
-- shell.html holds navigation and shared styles. home.js introduces Lex at the root and #home. The collection index lives at #catalog and the older #library reader link still works. review.js and lab.js render public Review and Rule Lab. build.py combines it with the modules and assets.
+- shell.html holds the page around every screen. Public pages use Design System classes that begin with `wb-` and have no styles here. staff.css holds the styles of the signed-in screens and applies only inside `[data-staff]`. links.js translates between Lex's hash and a WoodBlock path, and woodblock.js connects the two. Change the screen with `goTo()`. home.js introduces Lex at the root and #home. The collection index lives at #catalog and the older #library reader link still works. review.js and lab.js render public Review and Rule Lab. build.py combines it with the modules and assets.
 - catalog.js holds topic anchors, routing and passage search. Numeric offsets refer to the pinned source editions.
 - provisions.js recognizes headings and citations, scopes identifiers by collection, and renders previews and breadcrumbs.
 - stream.js joins likely continuations, renders one continuous collection and indexes incoming citations. Counts represent matching source passages. Implicit dependencies are outside this index.
@@ -47,8 +47,8 @@ Use a full Git checkout for regression tests: run `python3 src/build.py --baseli
 
 ## Public prototype
 
-[Lex viewer](https://town-of-provincetown.github.io/lex/Lex.html) · [Review example](https://town-of-provincetown.github.io/lex/Lex.html#review)
+[Lex](https://town-of-provincetown.github.io/woodblock/#/lex) · [Review example](https://town-of-provincetown.github.io/woodblock/#/lex/review)
 
 Follow the Direct Alpha production PR procedure in the repository README. After [Lex CI & Deploy](../.github/workflows/ci.yml) succeeds, [Deploy Lex alpha](../.github/workflows/alpha.yml) runs from the default branch, `production`. It checks that the tested revision matches the production branch and running Railway server. The build imports the pinned editions, tests both readers on desktop and mobile, and verifies the approved edition in a fresh browser.
 
-GitHub Pages uses the GitHub Actions source. Build a fresh site from this directory with `python src/build.py --pages-dir /path/to/empty/site`. The root preserves direct links to Lex.html. In Woodblock it renders Home first, then loads reader.js and requests figures as needed. The publish job compares the entry, portable reader, manifest, reader script and figures with the tested build. A manual run on `production` can republish only byte-identical files. Check [workflow runs](https://github.com/Town-of-Provincetown/lex/actions/workflows/alpha.yml) before reporting a release. Browser-local editorial changes remain private to that browser.
+GitHub Pages uses the GitHub Actions source. Build a fresh site from this directory with `python src/build.py --pages-dir /path/to/empty/site`. The root and Lex.html forward old links to the same place in WoodBlock. See [Decision 0013](../docs/decisions/0013-woodblock-only.md). In WoodBlock the root renders Home first, then loads reader.js and requests figures as needed. The publish job compares the entry, the forwarding page, manifest, reader script and figures with the tested build. A manual run on `production` can republish only byte-identical files. Check [workflow runs](https://github.com/Town-of-Provincetown/lex/actions/workflows/alpha.yml) before reporting a release. Browser-local editorial changes remain private to that browser.

@@ -20,7 +20,7 @@ Verify every item before promoting to `production`:
    - If `production` already has data, capture a pre-cutover backup with `./scripts/backup-db.sh` and verify it via `./scripts/verify-backup-restore.sh` (`MIG_VER >= 3`, `collectionsSeeded === 4` across `source_editions` and `public_editions`, zero orphans).
    - Confirm `.github/workflows/backup-verify.yml` passes on CI.
 5. **Static Fallback Intact:**
-   - Confirm `https://town-of-provincetown.github.io/lex/Lex.html` is live and serving the tested static reader.
+   - Confirm `https://town-of-provincetown.github.io/woodblock/#/lex/catalog` is live and serving the tested static reader.
 
 ---
 
@@ -62,7 +62,7 @@ Execute on `staging` prior to production cutover:
    - On startup, `server/index.js` executes `recoverOrphanedJobs`, `ensureEffectiveEditionsActivated`, and `syncPublicReaderOnBoot` before accepting HTTP traffic.
    - Confirm `https://lex-production-c2d88c83.up.railway.app/readyz` returns `200 OK` with `migrationVersion >= 4`, `collectionsSeeded === 4`, and `sourceEditions >= 4`.
 4. **Verify Static Public Fallback Remains Independent:**
-   - Check the `Deploy Lex alpha` run for this production commit. It verifies the public reader at `https://town-of-provincetown.github.io/lex/Lex.html` and the root redirect against the tested artifact. Open a deep link to confirm navigation.
+   - Check the `Deploy Lex alpha` run for this production commit. It verifies the public reader and the page that forwards old links against the tested artifact. Open `https://town-of-provincetown.github.io/lex/Lex.html#code/2026-11-09/p/4-10-3` and confirm it reaches § 4-10-3 in WoodBlock.
 
 ---
 
@@ -111,7 +111,7 @@ Because Lex database migrations are forward-only and backward-compatible, **do n
    - Probe `https://lex-production-c2d88c83.up.railway.app/readyz` -> `200 OK`.
    - `syncPublicReaderOnBoot` automatically reconciles `index.html` and `Lex.html` with PostgreSQL `public_editions` / `published_head_sha` on startup.
 5. **Public Reader Continuity:**
-   - Throughout any Railway rollback or maintenance window, `https://town-of-provincetown.github.io/lex/Lex.html` on GitHub Pages continues serving the static public code reader uninterrupted.
+   - Throughout any Railway rollback or maintenance window, `https://town-of-provincetown.github.io/woodblock/#/lex` continues serving the static public code reader uninterrupted.
 
 ### Scenario C: Database Corruption Emergency Restore
 Only execute a database restore if destructive data corruption occurred (this rolls back DB state to the chosen dump timestamp):

@@ -206,18 +206,18 @@ function linked(b,q=''){
  const s=b.text
  let last=0,html=''
  for(const {target,m} of references(b)){
-  html+=mark(s.slice(last,m.index),q)+`<a class="xref" data-ref="${token(target)}" href="${address(target)}" title="Preview ${collections[target.c][1]} § ${target.num}">${mark(m[0],q)}</a>`
+  html+=mark(s.slice(last,m.index),q)+`<a class="xref wb-link" data-ref="${token(target)}" href="${address(target)}" title="Preview ${collections[target.c][1]} § ${target.num}">${mark(m[0],q)}</a>`
   last=m.index+m[0].length
  }
  return html+mark(s.slice(last),q)
 }
-const chainIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 .5l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7-.5l-4 4a5 5 0 0 0 7 7l2-2"/></svg>'
+const chainIcon='<svg width="17" height="17" stroke-width="1.8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 .5l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7-.5l-4 4a5 5 0 0 0 7 7l2-2"/></svg>'
 function blockHTML(b,q='',preview=false){
  let html=linked(b,q)
  const heading=b.kind==='chapter'||(b.num&&((b.c==='g'&&b.num.split('-').length===2)||b.c==='p'||(b.c==='z'&&b.text.length<60)))
  if(b.num)html=html.replace(new RegExp('^'+b.num.replaceAll('.','\\.')+'\\.?'),'<strong>$&</strong>')
  if(b.c==='g'&&b.num==='4-1-1')html=html.replace('p.m.4','p.m.<sup>4</sup>')
- return `<div class="block ${heading?'subhead':b.kind}" ${preview?'':'id="block-'+b.id+'"'}><div>${html}</div>${preview?'':`<a class="permalink" href="${address(b)}" aria-label="Copy link to ${b.num?'section '+b.num:'block '+b.id}" title="Copy block link">${chainIcon}</a>`}</div>`
+ return `<div class="block wb-passage" ${heading||b.kind?`data-kind="${heading?'heading':b.kind}"`:''} ${preview?'':'id="block-'+b.id+'"'}><div>${html}</div>${preview?'':`<a class="permalink wb-permalink" href="${address(b)}" aria-label="Copy link to ${b.num?'section '+b.num:'block '+b.id}" title="Copy block link">${chainIcon}</a>`}</div>`
 }
 function sectionBlocks(b){
  const list=[...b.parts]
@@ -227,11 +227,12 @@ function sectionBlocks(b){
  return list
 }
 const modal=document.createElement('dialog')
+modal.className='wb-dialog'
 modal.setAttribute('aria-label','Referenced section')
 document.body.append(modal)
 let trail=[],restore=null,activeBlock=null,activePage='',openCodes=new Set(),lastHash=''
 function previewBlock(b){
- modal.innerHTML=`<div class="dialogtop row between"><div><small>${collections[b.c][1]} · ${collections[b.c][2]}</small><h2>Section ${b.num}</h2></div><button class="btn wb-button" autofocus>Close</button></div><div class="excerpt">${sectionBlocks(b).map(x=>blockHTML(x,'',true)).join('')}</div><div class="dialogend row between"><small>Archived text · Unreviewed</small><a class="btn primary wb-button" data-kind="primary" href="${address(b)}">Open in context @arrow-right@</a></div>`
+ modal.innerHTML=`<header><div><small>${collections[b.c][1]} · ${collections[b.c][2]}</small><h2>Section ${b.num}</h2></div><button class="wb-button" autofocus>Close</button></header><div class="excerpt wb-scroll">${sectionBlocks(b).map(x=>blockHTML(x,'',true)).join('')}</div><footer class="dialogend"><small>Archived text · Unreviewed</small><a class="wb-button" data-kind="primary" href="${address(b)}">Open in context @arrow-right@</a></footer>`
  decorateGroups(modal.querySelector('.excerpt'),sectionBlocks(b))
  modal.querySelector('button').onclick=()=>modal.close()
  modal.querySelector('.dialogend a').onclick=()=>{
@@ -248,8 +249,8 @@ document.addEventListener('click',async e=>{
  if(a.matches('.xref')){e.preventDefault();previewBlock(blocks.get(a.dataset.ref))}
  if(a.matches('.permalink')){
   e.preventDefault()
-  try{await navigator.clipboard.writeText(a.href);a.textContent='✓';setTimeout(()=>a.innerHTML=chainIcon,1500)}
-  catch{prompt('Copy this link',a.href)}
+  try{await navigator.clipboard.writeText(shareURL(a.hash.slice(1)));a.textContent='✓';setTimeout(()=>a.innerHTML=chainIcon,1500)}
+  catch{prompt('Copy this link',shareURL(a.hash.slice(1)))}
  }
  if(a.dataset.crumb!==undefined){
   const i=Number(a.dataset.crumb);restore=trail[i];trail.length=i
@@ -261,26 +262,26 @@ function sectionList(c,p){
  return '<div class="sectionlinks">'+entries.map(b=>{
  const name=b.text.slice(b.num.length).replace(/^\.?\s*/,'').split('. ')[0]
  const short=name.length>40?name.slice(0,37)+'…':name
- return `<a class="${activeBlock?.id===b.id?'current':''}" href="${address(b)}"><b>${b.num}</b> ${escapeHTML(short)}</a>`
+ return `<a ${activeBlock?.id===b.id?'class="current" aria-current="location"':''} href="${address(b)}"><b>${b.num}</b> ${escapeHTML(short)}</a>`
  }).join('')+'</div>'
 }
 function sidebar(c,n){
- return `<aside id="collections-tree" class="tree panel" aria-label="Code collections"><div class="row between treetop"><b>Collections</b><a class="link" href="#catalog">Full index</a><button class="btn tree-close">Close</button></div>${codes.map(k=>{
+ return `<aside id="collections-tree" class="tree wb-rail" data-fill aria-label="Code collections"><div class="wb-rail-head"><h2>Collections</h2><a class="wb-link wb-small" href="#catalog">Full index</a><button class="tree-close wb-button wb-drawer" data-size="compact">Close</button></div>${codes.map(k=>{
  const [icon,name]=collections[k],expanded=openCodes.has(k)
- return `<section class="branch ${expanded?'expanded':''}"><button class="row branchbtn" data-code="${k}" aria-expanded="${expanded}">${icon}<b>${name}</b>@chevron-right@</button><div class="branchbody">${topics[k].map(([p,title])=>`<a href="${href(k,p)}" class="topic row between ${k===c&&titleAt(c,n)===title?'selected':''}"><span>${title}</span></a>${k===c&&titleAt(c,n)===title?sectionList(c,p):''}`).join('')}</div></section>`
+ return `<section class="branch wb-branch"><button class="branchbtn" data-code="${k}" aria-expanded="${expanded}">${icon}<b>${name}</b>@chevron-right@</button><div class="branchbody wb-scroll">${topics[k].map(([p,title])=>`<a href="${href(k,p)}" class="topic${k===c&&titleAt(c,n)===title?' selected" aria-current="true':''}">${title}</a>${k===c&&titleAt(c,n)===title?sectionList(c,p):''}`).join('')}</div></section>`
  }).join('')}</aside>`
 }
 function shell(c,n,content,label,target){
  if(c)openCodes.add(c)
  activeBlock=target
  activePage=c?titleAt(c,n):label
- const trailHTML=trail.map((x,i)=>`<a data-crumb="${i}" href="${escapeHTML(x.hash).replaceAll('"','&quot;')}">${escapeHTML(x.label)}</a> <span>›</span> `).join('')
+ const trailHTML=trail.map((x,i)=>`<a class="wb-link" data-crumb="${i}" href="${escapeHTML(x.hash).replaceAll('"','&quot;')}">${escapeHTML(x.label)}</a> <span>›</span> `).join('')
  const item=c?topics[c].filter(([p])=>p<=n).at(-1):null
- view.innerHTML=`<div class="workspace"><button class="btn drawer" aria-expanded="false" aria-controls="collections-tree">@book-open@ Collections</button>${sidebar(c,n)}<div class="workspacebody"><div class="crumbs"><a href="#catalog">Library</a><span>›</span>${trailHTML}${c?`<a href="${href(c,1)}">${collections[c][1]}</a><span>›</span><a class="topiccrumb" href="${href(c,item[0])}">${item[1]}</a><b class="sectioncrumb"></b>`:label}</div>${content}</div></div>`
+ view.innerHTML=`<div class="workspace wb-reader"><button class="drawer wb-button wb-drawer" aria-expanded="false" aria-controls="collections-tree">@book-open@ Collections</button>${sidebar(c,n)}<div class="workspacebody"><div class="crumbs wb-path" data-sticky><a class="wb-link" href="#catalog">Library</a><span>›</span>${trailHTML}${c?`<a class="wb-link" href="${href(c,1)}">${collections[c][1]}</a><span>›</span><a class="topiccrumb wb-link" href="${href(c,item[0])}">${item[1]}</a><b class="sectioncrumb"></b>`:label}</div>${content}</div></div>`
  const drawer=$('.drawer'),tree=$('.tree')
  tree.querySelector('.tree-close').onclick=()=>drawer.click()
  drawer.onclick=()=>{
-  const shown=tree.classList.toggle('shown')
+  const shown=tree.toggleAttribute('data-open')
   drawer.setAttribute('aria-expanded',shown)
   if(!shown){drawer.focus();return}
   tree.querySelector('.tree-close')?.focus({preventScroll:true})
@@ -288,14 +289,18 @@ function shell(c,n,content,label,target){
   if(sel)sel.closest('.branchbody').scrollTop=sel.offsetTop-70
  }
  $('.workspace').addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&tree.classList.contains('shown'))drawer.click()
+  if(e.key==='Escape'&&tree.hasAttribute('data-open'))drawer.click()
  })
  view.querySelectorAll('.branchbtn').forEach(el=>el.onclick=()=>{
   const k=el.dataset.code,opening=!openCodes.has(k)
   if(opening)openCodes.add(k);else openCodes.delete(k)
-  el.setAttribute('aria-expanded',opening);el.parentNode.classList.toggle('expanded',opening)
-  if(opening&&c!==k){location.hash=href(k,1)}
+  el.setAttribute('aria-expanded',opening)
+  if(opening&&c!==k){goTo(href(k,1).slice(1))}
  })
  const selected=$('.tree .current')||$('.tree .selected')
- if(selected)selected.closest('.branchbody').scrollTop=selected.offsetTop-85
+ // Show the open topic too, unless its sections are too many to fit.
+ if(selected){
+  const box=selected.closest('.branchbody'),topic=$('.tree .selected')||selected
+  box.scrollTop=selected.offsetTop-topic.offsetTop<box.clientHeight-80?topic.offsetTop-8:selected.offsetTop-85
+ }
 }

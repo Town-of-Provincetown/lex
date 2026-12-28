@@ -105,6 +105,14 @@ function comparison(c,{remove,add},detail=false){
  return [...byOwner].map(([label,items])=>`<section><b>${escapeHTML(label)}</b>${items.map(b=>
   `<div class="diff"><small>${b.id} · ${state(remove,b)} → ${state(add,b)}</small>${detail?'<p>'+escapeHTML(b.text)+'</p>':''}</div>`).join('')}</section>`).join('')
 }
+// A signed-in dialog keeps its styles when it opens over a public page.
+function staffHost(dialog){
+ const host=document.createElement('div')
+ host.dataset.staff=''
+ host.append(dialog)
+ document.body.append(host)
+ return host
+}
 function reviewBatch(c,patch,restore=null){
  const data=shared[c],dialog=document.createElement('dialog')
  const {remove,add}=patch
@@ -142,8 +150,8 @@ function reviewBatch(c,patch,restore=null){
  ${comparison(c,patch,true)}
  ${conflict?`<p role="alert">${escapeHTML(conflict)}</p>`:`<small>Printed labels, wording, order and ownership stay fixed. Recheck affected models before relying on them.</small>${actionHtml}`}
  </div>`
- document.body.append(dialog)
- dialog.onclose=()=>dialog.remove()
+ const host=staffHost(dialog)
+ dialog.onclose=()=>host.remove()
  dialog.querySelector('.dialogtop button').onclick=()=>dialog.close()
 
  if(!conflict){
@@ -253,15 +261,15 @@ function historyCards(c,events){
   const revLabel=revisionRefLabel(c,event.revision,allHistory)
   const baseLabel=event.base?revisionRefLabel(c,event.base,allHistory):'Source edition'
   const reversedBy=allHistory.find(e=>e.restore===event.revision)
-  return `<details class="revision">
+  return `<details class="revision wb-stack">
   <summary>${escapeHTML(event.actor)} · ${new Date(event.time).toLocaleDateString()} · ${escapeHTML(revLabel)}</summary>
   <p>${escapeHTML(event.note)}</p>
   ${event.restore?'<small>Reverses '+escapeHTML(revisionRefLabel(c,event.restore,allHistory))+'</small>':''}
-  ${reversedBy?'<small class="muted">Reversed by '+escapeHTML(revisionRefLabel(c,reversedBy.revision,allHistory))+'</small>':''}
+  ${reversedBy?'<small class="muted wb-muted">Reversed by '+escapeHTML(revisionRefLabel(c,reversedBy.revision,allHistory))+'</small>':''}
   <small>Approved · ${new Date(event.time).toLocaleString()} · ${escapeHTML(baseLabel)} → ${escapeHTML(revLabel)}</small>
   ${comparison(c,event)}
-  <div class="row between"><span class="muted">${escapeHTML(revLabel)}</span>
-  ${reversedBy?'<span class="tag">Reversed</span>':`<button type="button" class="link" data-restore="${escapeHTML(event.revision)}">Propose reversal</button>`}</div></details>`
+  <div class="row between wb-row wb-between"><span class="muted wb-muted">${escapeHTML(revLabel)}</span>
+  ${reversedBy?'<b>Reversed</b>':`<button type="button" class="link wb-link" data-restore="${escapeHTML(event.revision)}">Propose reversal</button>`}</div></details>`
  }).join('')
 }
 function bindRestores(container,c){
@@ -273,9 +281,9 @@ function bindRestores(container,c){
 function panelTabs(c,pane){
  const tabs=document.createElement('div')
  tabs.className='paneltabs wb-choices'
- tabs.innerHTML=['References','History','Proofs'].map((name,i)=>`<button type="button" class="link" aria-pressed="${!i}">${name}</button>`).join('')
+ tabs.innerHTML=['References','History','Proofs'].map((name,i)=>`<button type="button" aria-pressed="${!i}">${name}</button>`).join('')
  pane.prepend(tabs)
- pane.insertAdjacentHTML('beforeend','<div class="timeline" hidden></div>')
+ pane.insertAdjacentHTML('beforeend','<div class="timeline wb-scroll wb-rows" hidden></div>')
  for(const button of tabs.children)button.onclick=()=>{
   for(const tab of tabs.children)tab.setAttribute('aria-pressed',tab===button)
   pane.dataset.tab=button.textContent
@@ -294,7 +302,7 @@ function panelTabs(c,pane){
 function showTimeline(c,pane,b){
  const tab=pane.dataset.tab||'References',box=pane.querySelector('.timeline')
  const references=tab==='References'
- for(const el of pane.querySelectorAll('.refheader .tag,.reflist,.refnote'))el.hidden=!references
+ for(const el of pane.querySelectorAll('.refcount,.reflist,.refnote'))el.hidden=!references
  pane.querySelector('.refheader h2').textContent=references?'Referenced by':tab
  box.hidden=references
  if(references||!b)return
@@ -309,16 +317,16 @@ function showTimeline(c,pane,b){
  const canReverify=typeof isSignedIn==='function'&&isSignedIn()&&(authState.workspaces||[]).some(w=>canMemberCapability(w,'review',c)||canMemberCapability(w,'approval',c))
 
  if(tab==='Proofs'){
-  const flagsHtml=flags.map(f=>`<div class="pub-flag stack">
-   <div class="row between"><span class="tag ${f.status==='flagged'?'amber':(f.status==='reverified'?'green':'')}">${f.status==='flagged'?'Needs verification':(f.status==='reverified'?'Reverified':'Dismissed')}</span>
-   <small class="muted">${escapeHTML(f.triggerType==='legislative_enactment'?'Legislative enactment':'Structure update')}</small></div>
+  const flagsHtml=flags.map(f=>`<div class="pub-flag wb-stack">
+   <div class="wb-row wb-between"><span class="wb-status" data-kind="${f.status==='flagged'?'warn':(f.status==='reverified'?'ok':'')}">${f.status==='flagged'?'Needs verification':(f.status==='reverified'?'Reverified':'Dismissed')}</span>
+   <small class="wb-muted">${escapeHTML(f.triggerType==='legislative_enactment'?'Legislative enactment':'Structure update')}</small></div>
    <p>${escapeHTML(f.reason||'Passage structure or text changed; reverify dependent models.')}</p>
-   <small class="muted">${f.provisionNum?'§ '+escapeHTML(f.provisionNum)+' · ':''}${new Date(f.createdAt).toLocaleDateString()}</small>
-   ${f.status==='flagged'&&canReverify?`<button type="button" class="btn reverify-flag-btn" data-flag-id="${escapeHTML(f.id)}">Mark reverified</button>`:''}
+   <small class="wb-muted">${f.provisionNum?'§ '+escapeHTML(f.provisionNum)+' · ':''}${new Date(f.createdAt).toLocaleDateString()}</small>
+   ${f.status==='flagged'&&canReverify?`<button type="button" class="wb-button reverify-flag-btn" data-flag-id="${escapeHTML(f.id)}">Mark reverified</button>`:''}
   </div>`).join('')
   box.innerHTML=`<b>Verification history</b>
    ${flagsHtml||'<p>No verification alerts are flagged for this passage.</p>'}
-   ${affected.length?'<p class="muted">Review model assumptions against the changed structure before relying on results.</p>':''}`
+   ${affected.length?'<p class="wb-muted">Review model assumptions against the changed structure before relying on results.</p>':''}`
   for(const btn of box.querySelectorAll('.reverify-flag-btn')){
    btn.onclick=async()=>{
     btn.disabled=true
@@ -338,16 +346,16 @@ function showTimeline(c,pane,b){
   const edsHtml=eds.filter(e=>e.approvalDate||e.effectiveDate||e.enactingAuthority||eds.length>1).map(e=>{
    const st=e.status==='adopted_pending_effective'?'Adopted — effective '+(e.effectiveDate||e.editionDate):(e.status==='superseded'?'Superseded':'Effective')
    const firstId=(editionStreams[c]?.[e.editionDate]?.[0]?.id)||b.id
-   return `<div class="diff"><div class="row between"><b>${escapeHTML(e.editionDate)}</b><span class="tag ${e.status==='effective'?'green':(e.status==='adopted_pending_effective'?'amber':'')}">${escapeHTML(st)}</span></div>
+   return `<div class="wb-stack"><div class="wb-row wb-between"><b>${escapeHTML(e.editionDate)}</b><span class="wb-status" data-kind="${e.status==='effective'?'ok':(e.status==='adopted_pending_effective'?'warn':'')}">${escapeHTML(st)}</span></div>
    ${e.enactingAuthority?`<small>${escapeHTML(e.enactingAuthority)}</small>`:''}
-   ${e.approvalDate?`<small class="muted">Approved ${escapeHTML(e.approvalDate)}${e.effectiveDate?' · Effective '+escapeHTML(e.effectiveDate):''}</small>`:''}
-   <a class="link" href="#code/${escapeHTML(e.editionDate)}/${c}/${escapeHTML(firstId)}">Open edition →</a></div>`
+   ${e.approvalDate?`<small class="wb-muted">Approved ${escapeHTML(e.approvalDate)}${e.effectiveDate?' · Effective '+escapeHTML(e.effectiveDate):''}</small>`:''}
+   <a class="wb-link" href="#code/${escapeHTML(e.editionDate)}/${c}/${escapeHTML(firstId)}">Open edition →</a></div>`
   }).join('')
-  const legHtml=legFromServer.map(ev=>`<div class="diff"><b>${escapeHTML(ev.enactingAuthority||ev.action||'Enacted amendment')}</b>
-   <small class="muted">${ev.targetEditionDate?escapeHTML(ev.targetEditionDate)+' · ':''}${ev.createdAt?new Date(ev.createdAt).toLocaleDateString():''}</small>
+  const legHtml=legFromServer.map(ev=>`<div class="wb-stack"><b>${escapeHTML(ev.enactingAuthority||ev.action||'Enacted amendment')}</b>
+   <small class="wb-muted">${ev.targetEditionDate?escapeHTML(ev.targetEditionDate)+' · ':''}${ev.createdAt?new Date(ev.createdAt).toLocaleDateString():''}</small>
    ${ev.voteRecord?`<small>${escapeHTML(ev.voteRecord)}</small>`:''}</div>`).join('')
   box.innerHTML=`<b>Legislative history</b>
-   <p><a class="link" href="${href(c,1)}">View source edition’s legislative history →</a></p>
+   <p><a class="wb-link" href="${href(c,1)}">View source edition’s legislative history →</a></p>
    ${edsHtml}${legHtml}
    <b>Published editorial history</b>${historyCards(c,affected)||'<p>No published structural changes for this passage.</p>'}`
   bindRestores(box,c)

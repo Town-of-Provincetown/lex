@@ -1,16 +1,16 @@
 # Migrating and Recovering Browser-Local Drafts
 
-Before Milestone 1, Lex stored Structure drafts only in browser `localStorage` under the origin where edits were made (either GitHub Pages at `https://town-of-provincetown.github.io/lex/Lex.html` or a local portable `Lex.html` file). Because web browsers isolate `localStorage` by origin, the hosted Railway application (`https://lex-production-c2d88c83.up.railway.app`) cannot read drafts saved on `github.io` or `file://` directly.
+Before Milestone 1, Lex stored Structure drafts only in browser `localStorage` under the origin where edits were made (either GitHub Pages at `https://town-of-provincetown.github.io/lex/` or a downloaded `Lex.html` file). Because web browsers isolate `localStorage` by origin, the hosted Railway application (`https://lex-production-c2d88c83.up.railway.app`) cannot read drafts saved on `github.io` or `file://` directly.
 
 This guide explains how staff export browser-local drafts, inspect backup keys, handle storage-disabled sessions, import into a signed-in Lex account, and resolve stale or missing citations without losing history.
 
 ---
 
-## 1. Export from GitHub Pages (`Lex.html`)
+## 1. Export from the public reader in WoodBlock
 
 1. Open the browser profile and device where you originally edited Structure drafts, and navigate to:
-   - `https://town-of-provincetown.github.io/lex/Lex.html#export-drafts`
-   - *(Alternatively, open `#structure` and choose **Export local drafts** in the inspector.)*
+   - `https://town-of-provincetown.github.io/woodblock/#/lex/catalog/export-drafts`
+   - *(Alternatively, choose **Export drafts** at the foot of any Lex page. The old `Lex.html#export-drafts` link opens the same page.)*
 2. Lex scans browser `localStorage` for all legacy draft formats:
    - `lex:editorial:v1:<collection>:<edition>:<sha>` (editorial event history and undo/redo chain)
    - `lex:editorial:v1:<collection>:<edition>:<sha>:previous` (prior-edition backup history)
@@ -21,7 +21,7 @@ This guide explains how staff export browser-local drafts, inspect backup keys, 
 
 ---
 
-## 2. Recover from a Portable `Lex.html` File
+## 2. Recover from a Downloaded `Lex.html` File
 
 If you edited drafts inside a downloaded copy of `Lex.html` opened directly from disk (`file://...`):
 1. Open **that exact `Lex.html` file** in the **same browser** where you saved your edits (moving or renaming the file path can change a browser's `file://` storage partition).

@@ -9,21 +9,22 @@ function renderAccountHeader(){
  const slot=$('#account-slot')
  if(!slot)return
  if(authState.staticMode){
-  slot.innerHTML=`<a class="btn acct-btn" href="#export-drafts">Export drafts</a>`
+  // Drafts made before sign-in existed stay in this browser until exported.
+  $('#local-drafts').hidden=false
   return
  }
  if(!isSignedIn()||syncState.status==='expired-session'){
-  slot.innerHTML=`<a class="btn acct-btn" href="#account" id="header-signin">Sign in</a>`
+  slot.innerHTML=`<a class="wb-button" data-size="compact" href="#account" id="header-signin">Sign in</a>`
   return
  }
  const ws=activeWorkspaceObj()
  const wsBadge=ws?` · ${escapeHTML(ws.name)}`:''
- slot.innerHTML=`${canUseStructure()&&window.parent!==window?'<a class="btn acct-btn" href="#structure">Structure</a>':''}
-  <a class="btn acct-btn" href="#post-review" id="header-post-review">POST Review</a>
-  <a class="btn acct-btn" href="#publish" id="header-publish">Publish</a>
-  <a class="btn acct-btn" href="#drafts" id="header-drafts">Drafts</a>
-  <a class="btn acct-btn acct-user" href="#account" id="header-account">${escapeHTML(authState.user.displayName)}${wsBadge}</a>
-  <button type="button" class="btn acct-btn" id="header-signout">Sign out</button>`
+ slot.innerHTML=`${canUseStructure()&&window.parent!==window?'<a class="wb-button" data-size="compact" href="#structure">Structure</a>':''}
+  <a class="wb-button" data-size="compact" href="#post-review" id="header-post-review">POST Review</a>
+  <a class="wb-button" data-size="compact" href="#publish" id="header-publish">Publish</a>
+  <a class="wb-button" data-size="compact" href="#drafts" id="header-drafts">Drafts</a>
+  <a class="wb-button" data-size="compact" href="#account" id="header-account">${escapeHTML(authState.user.displayName)}${wsBadge}</a>
+  <button type="button" class="wb-button" data-size="compact" id="header-signout">Sign out</button>`
  const btn=$('#header-signout')
  if(btn)btn.onclick=()=>performLogout()
 }
@@ -133,9 +134,9 @@ function renderResumeBanner(){
  const label=colName+(prefs.lastTopicSlug?' · '+prefs.lastTopicSlug.replace(/-/g,' '):'')
  const banner=document.createElement('div')
  banner.id='resume-banner'
- banner.className='panel pad row between resume-banner'
- banner.innerHTML=`<div><b>Resume reading</b><small class="muted">${escapeHTML(label)}</small></div>
-  <div class="row"><button type="button" class="btn primary" id="resume-reading-btn">Resume position</button><button type="button" class="btn" id="dismiss-resume">Dismiss</button></div>`
+ banner.className='wb-notice wb-row wb-between'
+ banner.innerHTML=`<div><b>Resume reading</b><br><small class="wb-muted">${escapeHTML(label)}</small></div>
+  <div class="wb-row"><button type="button" class="wb-button" data-kind="primary" id="resume-reading-btn">Resume position</button><button type="button" class="wb-button" id="dismiss-resume">Dismiss</button></div>`
  view.prepend(banner)
  $('#resume-reading-btn').onclick=()=>{
   const targetY=Number(prefs.lastScrollY)||0

@@ -28,8 +28,8 @@ jobs:
         github.event.workflow_run.head_sha == github.sha))
     outputs:
       assets: ${{ steps.site.outputs.assets }}
-      reader: ${{ steps.site.outputs.reader }}
-      redirect: ${{ steps.site.outputs.redirect }}
+      entry: ${{ steps.site.outputs.entry }}
+      forward: ${{ steps.site.outputs.forward }}
       manifest: ${{ steps.site.outputs.manifest }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -65,7 +65,7 @@ jobs:
           for suite in check test-reader test-links test-structure test-editorial test-shared; do
             node "src/$suite.cjs"
           done
-      - name: Package the portable reader and staged Woodblock entry
+      - name: Package the staged site for WoodBlock
         id: site
         run: |
           python src/build.py --pages-dir "$RUNNER_TEMP/site"
@@ -73,8 +73,8 @@ jobs:
           printf '%s-%s-%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > "$RUNNER_TEMP/site/publication.txt"
           echo "manifest=$(sha256sum src/woodblock.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           (cd "$RUNNER_TEMP/site" && echo "assets=$(sha256sum reader.js figures/*.webp | base64 -w0)") >> "$GITHUB_OUTPUT"
-          echo "reader=$(sha256sum Lex.html | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-          echo "redirect=$(sha256sum "$RUNNER_TEMP/site/index.html" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "forward=$(sha256sum "$RUNNER_TEMP/site/Lex.html" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "entry=$(sha256sum "$RUNNER_TEMP/site/index.html" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v5
         with:
           path: ${{ runner.temp }}/site
@@ -149,9 +149,9 @@ jobs:
       id-token: write
     env:
       ASSET_HASHES: ${{ needs.build.outputs.assets }}
-      READER_SHA: ${{ needs.build.outputs.reader }}
+      FORWARD_SHA: ${{ needs.build.outputs.forward }}
       MANIFEST_SHA: ${{ needs.build.outputs.manifest }}
-      REDIRECT_SHA: ${{ needs.build.outputs.redirect }}
+      ENTRY_SHA: ${{ needs.build.outputs.entry }}
     steps:
       - uses: actions/checkout@v4
         with:
